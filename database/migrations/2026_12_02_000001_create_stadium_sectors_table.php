@@ -10,19 +10,19 @@ return new class extends Migration
     {
         Schema::create('stadium_sectors', function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('stadium_match_id')->constrained()->cascadeOnDelete();
-            $table->string('code', 4);
-            $table->string('name');
-            $table->string('tier_label');
-            $table->string('access_gate', 16);
-            $table->unsignedInteger('price');
-            $table->unsignedSmallInteger('rows_count');
+            $table->string('code', 10)->unique();
+            $table->string('name', 100);
+            $table->string('tribune', 50);
+            $table->string('gate_code', 20);
+            $table->string('tier_label', 100);
+            $table->string('row_start', 5)->default('1');
+            $table->string('row_end', 5);
+            $table->unsignedSmallInteger('total_rows');
             $table->unsignedSmallInteger('seats_per_row');
+            $table->unsignedBigInteger('default_price');
             $table->float('angle_start');
             $table->float('angle_end');
             $table->timestamps();
-
-            $table->unique(['stadium_match_id', 'code']);
         });
     }
 

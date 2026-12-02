@@ -32,6 +32,7 @@ class StadiumMatchFactory extends Factory
             'city' => 'Jakarta',
             'kickoff_label' => 'Sabtu, 12 Desember 2026 · 19:30 WIB',
             'kickoff_at' => now()->addDays(14),
+            'status' => 'upcoming',
             'is_featured' => false,
         ];
     }

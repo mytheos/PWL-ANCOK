@@ -12,10 +12,12 @@ class BookedSeat extends Model
      */
     protected $fillable = [
         'booking_id',
-        'stadium_match_id',
-        'sector_code',
-        'row_number',
+        'match_id',
+        'sector_id',
+        'row_label',
         'seat_number',
+        'price',
+        'is_active',
     ];
 
     /**
@@ -24,8 +26,9 @@ class BookedSeat extends Model
     protected function casts(): array
     {
         return [
-            'row_number' => 'integer',
             'seat_number' => 'integer',
+            'price' => 'integer',
+            'is_active' => 'integer',
         ];
     }
 
@@ -34,7 +37,7 @@ class BookedSeat extends Model
      */
     public function booking(): BelongsTo
     {
-        return $this->belongsTo(Booking::class);
+        return $this->belongsTo(Booking::class, 'booking_id');
     }
 
     /**
@@ -42,6 +45,14 @@ class BookedSeat extends Model
      */
     public function match(): BelongsTo
     {
-        return $this->belongsTo(StadiumMatch::class, 'stadium_match_id');
+        return $this->belongsTo(StadiumMatch::class, 'match_id');
+    }
+
+    /**
+     * @return BelongsTo<StadiumSector, $this>
+     */
+    public function sector(): BelongsTo
+    {
+        return $this->belongsTo(StadiumSector::class, 'sector_id');
     }
 }

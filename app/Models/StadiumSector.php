@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StadiumSector extends Model
@@ -12,14 +11,16 @@ class StadiumSector extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'stadium_match_id',
         'code',
         'name',
+        'tribune',
+        'gate_code',
         'tier_label',
-        'access_gate',
-        'price',
-        'rows_count',
+        'row_start',
+        'row_end',
+        'total_rows',
         'seats_per_row',
+        'default_price',
         'angle_start',
         'angle_end',
     ];
@@ -30,27 +31,27 @@ class StadiumSector extends Model
     protected function casts(): array
     {
         return [
-            'price' => 'integer',
-            'rows_count' => 'integer',
+            'total_rows' => 'integer',
             'seats_per_row' => 'integer',
+            'default_price' => 'integer',
             'angle_start' => 'float',
             'angle_end' => 'float',
         ];
     }
 
     /**
-     * @return BelongsTo<StadiumMatch, $this>
+     * @return HasMany<MatchSectorPrice, $this>
      */
-    public function match(): BelongsTo
+    public function matchPrices(): HasMany
     {
-        return $this->belongsTo(StadiumMatch::class, 'stadium_match_id');
+        return $this->hasMany(MatchSectorPrice::class, 'sector_id');
     }
 
     /**
-     * @return HasMany<Booking, $this>
+     * @return HasMany<BookedSeat, $this>
      */
-    public function bookings(): HasMany
+    public function bookedSeats(): HasMany
     {
-        return $this->hasMany(Booking::class);
+        return $this->hasMany(BookedSeat::class, 'sector_id');
     }
 }

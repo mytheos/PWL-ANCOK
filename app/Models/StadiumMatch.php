@@ -12,15 +12,19 @@ class StadiumMatch extends Model
     /** @use HasFactory<StadiumMatchFactory> */
     use HasFactory;
 
+    protected $table = 'matches';
+
     /**
      * @var list<string>
      */
     protected $fillable = [
         'slug',
         'home_team',
+        'away_team',
+        'home_logo',
+        'away_logo',
         'home_short',
         'home_color',
-        'away_team',
         'away_short',
         'away_color',
         'competition',
@@ -28,6 +32,7 @@ class StadiumMatch extends Model
         'city',
         'kickoff_label',
         'kickoff_at',
+        'status',
         'is_featured',
     ];
 
@@ -43,11 +48,11 @@ class StadiumMatch extends Model
     }
 
     /**
-     * @return HasMany<StadiumSector, $this>
+     * @return HasMany<MatchSectorPrice, $this>
      */
-    public function sectors(): HasMany
+    public function sectorPrices(): HasMany
     {
-        return $this->hasMany(StadiumSector::class)->orderBy('code');
+        return $this->hasMany(MatchSectorPrice::class, 'match_id');
     }
 
     /**
@@ -55,7 +60,7 @@ class StadiumMatch extends Model
      */
     public function bookings(): HasMany
     {
-        return $this->hasMany(Booking::class);
+        return $this->hasMany(Booking::class, 'match_id');
     }
 
     /**
@@ -63,6 +68,14 @@ class StadiumMatch extends Model
      */
     public function bookedSeats(): HasMany
     {
-        return $this->hasMany(BookedSeat::class);
+        return $this->hasMany(BookedSeat::class, 'match_id');
+    }
+
+    /**
+     * @return HasMany<BookedSeat, $this>
+     */
+    public function activeBookedSeats(): HasMany
+    {
+        return $this->hasMany(BookedSeat::class, 'match_id')->where('is_active', 1);
     }
 }

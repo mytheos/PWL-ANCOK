@@ -13,17 +13,14 @@ class Booking extends Model
      */
     protected $fillable = [
         'booking_code',
-        'stadium_match_id',
-        'stadium_sector_id',
-        'buyer_name',
-        'buyer_email',
-        'buyer_phone',
-        'payment_method',
-        'ticket_count',
-        'unit_price',
-        'service_fee',
-        'total_price',
+        'user_id',
+        'match_id',
+        'total_amount',
         'status',
+        'payment_method',
+        'expires_at',
+        'paid_at',
+        'checked_in_at',
     ];
 
     /**
@@ -32,11 +29,19 @@ class Booking extends Model
     protected function casts(): array
     {
         return [
-            'ticket_count' => 'integer',
-            'unit_price' => 'integer',
-            'service_fee' => 'integer',
-            'total_price' => 'integer',
+            'total_amount' => 'integer',
+            'expires_at' => 'datetime',
+            'paid_at' => 'datetime',
+            'checked_in_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     /**
@@ -44,15 +49,7 @@ class Booking extends Model
      */
     public function match(): BelongsTo
     {
-        return $this->belongsTo(StadiumMatch::class, 'stadium_match_id');
-    }
-
-    /**
-     * @return BelongsTo<StadiumSector, $this>
-     */
-    public function sector(): BelongsTo
-    {
-        return $this->belongsTo(StadiumSector::class, 'stadium_sector_id');
+        return $this->belongsTo(StadiumMatch::class, 'match_id');
     }
 
     /**
@@ -60,6 +57,14 @@ class Booking extends Model
      */
     public function seats(): HasMany
     {
-        return $this->hasMany(BookedSeat::class)->orderBy('seat_number');
+        return $this->hasMany(BookedSeat::class, 'booking_id')->orderBy('seat_number');
+    }
+
+    /**
+     * @return HasMany<CheckinLog, $this>
+     */
+    public function checkinLogs(): HasMany
+    {
+        return $this->hasMany(CheckinLog::class, 'booking_id');
     }
 }
