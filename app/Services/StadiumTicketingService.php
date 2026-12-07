@@ -12,7 +12,6 @@ use App\Support\StadiumCatalogData;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -31,12 +30,8 @@ class StadiumTicketingService
         }
 
         try {
-            $ready = Schema::hasTable('matches')
-                && Schema::hasTable('stadium_sectors')
-                && Schema::hasTable('match_sector_prices')
-                && Schema::hasTable('bookings')
-                && Schema::hasTable('booked_seats')
-                && StadiumMatch::query()->exists();
+            $ready = StadiumMatch::query()->exists()
+                && StadiumSector::query()->exists();
 
             $this->databaseAvailable = $ready;
         } catch (Throwable) {
