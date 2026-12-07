@@ -8,6 +8,7 @@ use App\Http\Controllers\TicketingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [TicketingController::class, 'index'])->name('ticketing.index');
+Route::get('/stadion', [TicketingController::class, 'stadium'])->name('ticketing.stadium');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

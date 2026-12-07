@@ -29,7 +29,7 @@
                     @foreach($state['matches'] as $matchItem)
                         @php $isActive = $matchItem['slug'] === $activeMatch['slug']; @endphp
                         <a
-                            href="{{ route('ticketing.index', ['pertandingan' => $matchItem['slug']]) }}"
+                            href="{{ route('ticketing.stadium', ['pertandingan' => $matchItem['slug']]) }}"
                             class="at-match {{ $isActive ? 'is-active' : '' }}"
                             @if($isActive) aria-current="page" @endif
                         >
