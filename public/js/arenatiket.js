@@ -754,6 +754,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await response.json();
 
             if (!response.ok) {
+                if (response.status === 401) {
+                    window.location.href = '/login';
+                    return;
+                }
+
                 const firstError =
                     (data.errors && Object.values(data.errors).flat()[0]) ||
                     data.message ||

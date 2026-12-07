@@ -34,12 +34,38 @@
                 <ul class="navbar-nav ms-md-auto align-items-md-center gap-md-1">
                     <li class="nav-item"><a class="nav-link" href="{{ route('ticketing.index') }}#seksi-pertandingan">Jadwal laga</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('ticketing.index') }}#seksi-peta">Peta dan kursi</a></li>
-                    <li class="nav-item ms-md-3 mt-2 mt-md-0">
-                        <a class="btn btn-quiet btn-sm d-inline-flex align-items-center gap-2" href="{{ route('bookings.index') }}">
-                            Tiket saya
-                            <span id="recent-bookings-badge" class="at-count">@yield('bookings_count', '0')</span>
-                        </a>
-                    </li>
+
+                    @auth
+                        @if(auth()->user()->isSupporter())
+                            <li class="nav-item ms-md-2 mt-2 mt-md-0">
+                                <a class="btn btn-quiet btn-sm d-inline-flex align-items-center gap-2" href="{{ route('bookings.index') }}">
+                                    Tiket saya
+                                    <span id="recent-bookings-badge" class="at-count">@yield('bookings_count', '0')</span>
+                                </a>
+                            </li>
+                        @elseif(auth()->user()->isAdmin())
+                            <li class="nav-item ms-md-2 mt-2 mt-md-0">
+                                <a class="btn btn-quiet btn-sm" href="{{ route('admin.dashboard') }}">Dasbor Admin</a>
+                            </li>
+                        @elseif(auth()->user()->isGateOfficer())
+                            <li class="nav-item ms-md-2 mt-2 mt-md-0">
+                                <a class="btn btn-quiet btn-sm" href="{{ route('gate.index') }}">Gate Check-in</a>
+                            </li>
+                        @endif
+
+                        <li class="nav-item ms-md-2 mt-2 mt-md-0 d-flex align-items-center gap-2">
+                            <span class="at-tag">{{ auth()->user()->name }} · {{ \App\Support\RoleHomeRedirect::labelFor(auth()->user()) }}</span>
+                            <form method="POST" action="{{ route('logout') }}" class="m-0">
+                                @csrf
+                                <button type="submit" class="btn btn-quiet btn-sm">Keluar</button>
+                            </form>
+                        </li>
+                    @else
+                        <li class="nav-item ms-md-2 mt-2 mt-md-0 d-flex align-items-center gap-2">
+                            <a class="btn btn-quiet btn-sm" href="{{ route('login') }}">Masuk</a>
+                            <a class="btn btn-accent btn-sm" href="{{ route('register') }}">Daftar</a>
+                        </li>
+                    @endauth
                 </ul>
             </div>
         </div>
@@ -54,7 +80,17 @@
             <span>ArenaTiket · pilih sektor, lihat pandangan dari kursi, lalu beli</span>
             <span class="d-flex gap-3">
                 <a class="at-footlink" href="{{ route('ticketing.index') }}">Peta stadion</a>
-                <a class="at-footlink" href="{{ route('bookings.index') }}">Riwayat tiket</a>
+                @auth
+                    @if(auth()->user()->isSupporter())
+                        <a class="at-footlink" href="{{ route('bookings.index') }}">Riwayat tiket</a>
+                    @elseif(auth()->user()->isAdmin())
+                        <a class="at-footlink" href="{{ route('admin.dashboard') }}">Dasbor Admin</a>
+                    @elseif(auth()->user()->isGateOfficer())
+                        <a class="at-footlink" href="{{ route('gate.index') }}">Gate Check-in</a>
+                    @endif
+                @else
+                    <a class="at-footlink" href="{{ route('login') }}">Masuk akun</a>
+                @endauth
             </span>
         </div>
     </footer>
