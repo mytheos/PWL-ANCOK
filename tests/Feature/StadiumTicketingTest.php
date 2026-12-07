@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Support\StadiumCatalogData;
 use Tests\TestCase;
 
@@ -29,6 +30,12 @@ class StadiumTicketingTest extends TestCase
 
     public function test_booking_creates_electronic_ticket_and_prevents_double_booking(): void
     {
+        $supporter = User::factory()->make([
+            'id' => 1,
+            'role' => 'supporter',
+        ]);
+        $this->actingAs($supporter);
+
         $occupied = collect(StadiumCatalogData::initialOccupiedSeats(1))
             ->map(static fn (array $seat): string => "{$seat['sector_code']}-{$seat['row_number']}-{$seat['seat_number']}")
             ->flip();
@@ -76,6 +83,12 @@ class StadiumTicketingTest extends TestCase
 
     public function test_booking_validates_buyer_fields_and_unknown_ticket_returns_not_found(): void
     {
+        $supporter = User::factory()->make([
+            'id' => 1,
+            'role' => 'supporter',
+        ]);
+        $this->actingAs($supporter);
+
         $this->postJson(route('bookings.store'), [
             'match_slug' => 'persija-vs-persib',
             'sector_code' => '05',
