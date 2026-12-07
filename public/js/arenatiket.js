@@ -217,16 +217,16 @@ document.addEventListener('DOMContentLoaded', () => {
         svgEl.appendChild(
             createSvgElement('path', {
                 d: buildRoundedContourPath(162, 198),
-                fill: '#161b25',
-                stroke: '#242c3a',
+                fill: '#f1efe9',
+                stroke: '#d6d2c8',
                 'stroke-width': 1.5,
             }),
         );
         svgEl.appendChild(
             createSvgElement('path', {
                 d: buildRoundedContourPath(148, 182),
-                fill: '#1a202c',
-                stroke: '#242c3a',
+                fill: '#e8e5dc',
+                stroke: '#d6d2c8',
                 'stroke-width': 1,
             }),
         );
@@ -238,10 +238,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const wedge = createSvgElement('path', {
                 d: buildWedgePath(sector.angle_start + 1.2, sector.angle_end - 1.2, 82, 114, 138, 170),
-                fill: isSelected ? '#e3b44f' : inPriceRange ? '#2a3342' : '#1b212d',
-                stroke: isSelected ? '#f0cf85' : '#141923',
+                fill: isSelected ? '#e3b44f' : inPriceRange ? '#cfd6e2' : '#e7e4dc',
+                stroke: isSelected ? '#b38118' : '#f8f7f4',
                 'stroke-width': isSelected ? 2 : 1.5,
-                opacity: inPriceRange || isSelected ? '1' : '0.35',
+                opacity: inPriceRange || isSelected ? '1' : '0.45',
                 class: 'sector-wedge',
                 'data-sector-code': sector.code,
                 role: 'button',
@@ -269,7 +269,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 'font-size': isSelected ? '12' : '10.5',
                 'font-weight': '500',
                 'font-family': 'JetBrains Mono, monospace',
-                fill: isSelected ? '#161106' : inPriceRange ? '#d5dbe6' : '#8b94a6',
+                fill: isSelected ? '#161106' : inPriceRange ? '#1e2430' : '#7b8394',
                 class: 'at-svg-label',
             });
             label.textContent = sector.code;
@@ -279,7 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
         svgEl.appendChild(
             createSvgElement('path', {
                 d: buildRoundedContourPath(76, 108),
-                fill: '#0f131b',
+                fill: '#dfe3ea',
             }),
         );
 

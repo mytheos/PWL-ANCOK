@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-bs-theme="dark">
+<html lang="id" data-bs-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,7 +9,7 @@
 
     {{-- Bootstrap 5.3, Bootstrap Icons, dan font lewat CDN: tanpa langkah build --}}
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500|jetbrains-mono:400,500&display=swap">
+    <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600|instrument-serif:400,400i|jetbrains-mono:400,500&display=swap">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{{ asset('css/arenatiket.css') }}">
@@ -32,10 +32,10 @@
 
             <div class="collapse navbar-collapse" id="nav-menu">
                 <ul class="navbar-nav ms-md-auto align-items-md-center gap-md-1">
-                    <li class="nav-item"><a class="nav-link" href="{{ route('ticketing.index') }}#seksi-pertandingan">Jadwal laga</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('ticketing.index') }}#seksi-peta">Peta dan kursi</a></li>
-
                     @auth
+                        <li class="nav-item"><a class="nav-link" href="{{ route('ticketing.stadium') }}#seksi-pertandingan">Jadwal laga</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('ticketing.stadium') }}#seksi-peta">Peta dan kursi</a></li>
+
                         @if(auth()->user()->isSupporter())
                             <li class="nav-item ms-md-2 mt-2 mt-md-0">
                                 <a class="btn btn-quiet btn-sm d-inline-flex align-items-center gap-2" href="{{ route('bookings.index') }}">
@@ -61,6 +61,9 @@
                             </form>
                         </li>
                     @else
+                        <li class="nav-item"><a class="nav-link" href="{{ route('ticketing.index') }}#contoh-tampilan">Contoh 3D</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('ticketing.index') }}#jadwal-laga">Jadwal laga</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('ticketing.stadium') }}">Peta interaktif</a></li>
                         <li class="nav-item ms-md-2 mt-2 mt-md-0 d-flex align-items-center gap-2">
                             <a class="btn btn-quiet btn-sm" href="{{ route('login') }}">Masuk</a>
                             <a class="btn btn-accent btn-sm" href="{{ route('register') }}">Daftar</a>
@@ -79,7 +82,7 @@
         <div class="container d-flex flex-column flex-sm-row justify-content-between gap-2">
             <span>ArenaTiket · pilih sektor, lihat pandangan dari kursi, lalu beli</span>
             <span class="d-flex gap-3">
-                <a class="at-footlink" href="{{ route('ticketing.index') }}">Peta stadion</a>
+                <a class="at-footlink" href="{{ route('ticketing.stadium') }}">Peta stadion</a>
                 @auth
                     @if(auth()->user()->isSupporter())
                         <a class="at-footlink" href="{{ route('bookings.index') }}">Riwayat tiket</a>
