@@ -335,6 +335,7 @@ class StadiumTicketingService
         $totalPrice = ($unitPrice * $ticketCount) + self::SERVICE_FEE;
 
         $booking = [
+            'user_id' => auth()->id(),
             'booking_code' => $bookingCode,
             'buyer_name' => $payload['buyer_name'],
             'buyer_email' => $payload['buyer_email'],
@@ -397,16 +398,15 @@ class StadiumTicketingService
      */
     public function getRecentBookings(): array
     {
-        if ($this->isDatabaseReady()) {
-            $sessionCodes = collect($this->getSessionBookings())->pluck('booking_code')->all();
+        $userId = auth()->id();
+        if ($userId === null) {
+            return [];
+        }
 
+        if ($this->isDatabaseReady()) {
             $bookings = Booking::query()
                 ->with(['user', 'match', 'seats.sector'])
-                ->when(
-                    $sessionCodes !== [],
-                    static fn ($query) => $query->whereIn('booking_code', $sessionCodes),
-                    static fn ($query) => $query->latest()->limit(6),
-                )
+                ->where('user_id', $userId)
                 ->latest()
                 ->limit(10)
                 ->get();
@@ -414,7 +414,10 @@ class StadiumTicketingService
             return $bookings->map(fn (Booking $booking): array => $this->formatDatabaseBooking($booking))->values()->all();
         }
 
-        return $this->getSessionBookings();
+        return collect($this->getSessionBookings())
+            ->filter(static fn (array $item): bool => (int) ($item['user_id'] ?? 0) === (int) $userId)
+            ->values()
+            ->all();
     }
 
     /** Membuat kunci unik kursi dengan format sektor-baris-kursi untuk pencarian cepat kursi terjual. */
@@ -514,6 +517,7 @@ class StadiumTicketingService
         $unitPrice = $firstSeat?->price ?? 0;
 
         return [
+            'user_id' => $booking->user_id,
             'booking_code' => $booking->booking_code,
             'buyer_name' => $booking->user?->name ?? 'Penonton',
             'buyer_email' => $booking->user?->email ?? '-',

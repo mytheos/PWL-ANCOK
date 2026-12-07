@@ -34,12 +34,13 @@ class BookingController extends Controller
         ], 201);
     }
 
-    /** Menampilkan satu e-tiket berdasarkan kode pemesanan; 404 bila kode tidak ditemukan. */
+    /** Menampilkan satu e-tiket berdasarkan kode pemesanan; 404 bila tidak ada, 403 bila milik pengguna lain. */
     public function show(string $bookingCode): View
     {
         $booking = $this->ticketingService->findBooking($bookingCode);
 
         abort_if($booking === null, 404);
+        abort_if((int) ($booking['user_id'] ?? 0) !== (int) auth()->id(), 403, 'Anda tidak memiliki izin untuk melihat tiket ini.');
 
         return view('ticketing.ticket', [
             'booking' => $booking,

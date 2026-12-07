@@ -1,10 +1,41 @@
 <?php
 
+use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\GateCheckinController;
 use App\Http\Controllers\TicketingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [TicketingController::class, 'index'])->name('ticketing.index');
-Route::get('/tiket', [BookingController::class, 'index'])->name('bookings.index');
-Route::post('/pemesanan', [BookingController::class, 'store'])->name('bookings.store');
-Route::get('/tiket/{bookingCode}', [BookingController::class, 'show'])->name('bookings.show');
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->name('register.store');
+});
+
+Route::post('/logout', [AuthController::class, 'logout'])
+    ->middleware('auth')
+    ->name('logout');
+
+Route::middleware(['auth', 'role:supporter'])->group(function (): void {
+    Route::get('/tiket', [BookingController::class, 'index'])->name('bookings.index');
+    Route::post('/pemesanan', [BookingController::class, 'store'])->name('bookings.store');
+    Route::get('/tiket/{bookingCode}', [BookingController::class, 'show'])->name('bookings.show');
+});
+
+Route::middleware(['auth', 'role:gate_officer'])
+    ->prefix('gate')
+    ->name('gate.')
+    ->group(function (): void {
+        Route::get('/checkin', [GateCheckinController::class, 'index'])->name('index');
+    });
+
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function (): void {
+        Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+    });
