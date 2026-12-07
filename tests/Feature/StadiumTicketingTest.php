@@ -8,9 +8,31 @@ use Tests\TestCase;
 
 class StadiumTicketingTest extends TestCase
 {
-    public function test_stadium_ticketing_home_renders_featured_match_and_controls(): void
+    public function test_guest_home_renders_landing_page_and_stadium_preview_renders_controls(): void
     {
-        $response = $this->get(route('ticketing.index'));
+        $landing = $this->get(route('ticketing.index'));
+
+        $landing->assertOk();
+        $landing->assertSee('Lihat pandangan dari kursimu.');
+        $landing->assertSee('Masuk untuk memesan');
+        $landing->assertSee('Daftar akun suporter');
+        $landing->assertSee('PERSIJA vs PERSIB');
+
+        $stadiumPreview = $this->get(route('ticketing.stadium'));
+
+        $stadiumPreview->assertOk();
+        $stadiumPreview->assertSee('Pandangan 3D dari kursi terpilih');
+        $stadiumPreview->assertSee('Pesan kursi ini');
+    }
+
+    public function test_authenticated_home_renders_featured_match_and_controls(): void
+    {
+        $supporter = User::factory()->make([
+            'id' => 1,
+            'role' => 'supporter',
+        ]);
+
+        $response = $this->actingAs($supporter)->get(route('ticketing.index'));
 
         $response->assertOk();
         $response->assertSee('PERSIJA');
@@ -21,7 +43,7 @@ class StadiumTicketingTest extends TestCase
 
     public function test_switching_match_updates_active_match_header(): void
     {
-        $response = $this->get(route('ticketing.index', ['pertandingan' => 'indonesia-vs-jepang']));
+        $response = $this->get(route('ticketing.stadium', ['pertandingan' => 'indonesia-vs-jepang']));
 
         $response->assertOk();
         $response->assertSee('INDONESIA');
