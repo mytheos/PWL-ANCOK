@@ -9,10 +9,12 @@ use Illuminate\View\View;
 
 class BookingController extends Controller
 {
+    /** Menerima layanan tiket lewat injeksi dependensi. */
     public function __construct(
         private readonly StadiumTicketingService $ticketingService,
     ) {}
 
+    /** Halaman riwayat: menampilkan tiket terbaru milik sesi ini. */
     public function index(): View
     {
         return view('ticketing.history', [
@@ -20,6 +22,7 @@ class BookingController extends Controller
         ]);
     }
 
+    /** Menerima data checkout (sudah divalidasi), menerbitkan tiket, dan membalas JSON berisi tautan e-tiket. */
     public function store(StoreBookingRequest $request): JsonResponse
     {
         $booking = $this->ticketingService->createBooking($request->validated());
@@ -31,6 +34,7 @@ class BookingController extends Controller
         ], 201);
     }
 
+    /** Menampilkan satu e-tiket berdasarkan kode pemesanan; 404 bila kode tidak ditemukan. */
     public function show(string $bookingCode): View
     {
         $booking = $this->ticketingService->findBooking($bookingCode);

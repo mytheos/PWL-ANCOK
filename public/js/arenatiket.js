@@ -1,12 +1,21 @@
+/**
+ * ArenaTiket — logika halaman pemesanan (peta sektor, pilihan kursi, pandangan 3D, checkout).
+ * Dimuat sebagai modul biasa (<script type="module">) tanpa langkah build.
+ */
 import { Stadium3DViewer } from './stadium-3d.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const SERVICE_FEE = 10000;
 
+/** Mengubah angka menjadi teks rupiah, mis. 450000 menjadi "Rp 450.000". */
 function formatRupiah(amount) {
     return `Rp ${Number(amount).toLocaleString('id-ID')}`;
 }
 
+/**
+ * Menghitung titik pada kontur stadion berbentuk superelips untuk sudut tertentu.
+ * Dipakai untuk menggambar baji sektor dan menaruh label nomor sektor.
+ */
 function superellipsePoint(angleDeg, rx, rz, cx = 180, cy = 215, power = 3.4) {
     const rad = (angleDeg * Math.PI) / 180;
     const ux = Math.sin(rad);
@@ -17,6 +26,7 @@ function superellipsePoint(angleDeg, rx, rz, cx = 180, cy = 215, power = 3.4) {
     return [cx + ux * scale * rx, cy + uz * scale * rz];
 }
 
+/** Menyusun path SVG satu sektor (baji melengkung) dari sudut awal sampai akhir, antara kontur dalam dan luar. */
 function buildWedgePath(aStart, aEnd, rxIn, rzIn, rxOut, rzOut) {
     const steps = 10;
     const outerPts = [];
@@ -39,6 +49,7 @@ function buildWedgePath(aStart, aEnd, rxIn, rzIn, rxOut, rzOut) {
     return `${dOuter} ${dInner} Z`;
 }
 
+/** Menyusun path SVG tertutup untuk satu kontur stadion penuh (dipakai untuk bingkai tribun dan area lapangan). */
 function buildRoundedContourPath(rx, rz) {
     const steps = 64;
     const pts = [];
@@ -50,6 +61,7 @@ function buildRoundedContourPath(rx, rz) {
     return `${pts.map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt[0].toFixed(2)} ${pt[1].toFixed(2)}`).join(' ')} Z`;
 }
 
+/** Membuat elemen SVG dengan namespace yang benar dan langsung mengisi atributnya. */
 function createSvgElement(tag, attrs = {}) {
     const el = document.createElementNS(SVG_NS, tag);
     for (const [key, value] of Object.entries(attrs)) {
@@ -58,6 +70,17 @@ function createSvgElement(tag, attrs = {}) {
     return el;
 }
 
+/** Kode kursi bergaya khas: S05 · B14 · K18 (sektor, baris, kursi). */
+function formatSeatCode(sectorCode, rowNumber, seatLabel) {
+    return `S${sectorCode} · B${rowNumber} · K${seatLabel}`;
+}
+
+/** Teks jumlah tiket, mis. "2 tiket". */
+function ticketLabel(count) {
+    return `${count} tiket`;
+}
+
+/** Titik masuk: menunggu DOM siap, lalu merangkai seluruh interaksi halaman pemesanan. */
 document.addEventListener('DOMContentLoaded', () => {
     const appEl = document.getElementById('stadium-app');
     if (!appEl) {
@@ -90,7 +113,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const minimapSvgEl = document.getElementById('pov-minimap-svg');
     const container3d = document.getElementById('stadium-3d-container');
     const canvas3d = document.getElementById('stadium-3d-canvas');
-    const section3d = document.getElementById('seksi-3d');
+    const liveRegion = document.getElementById('at-live');
 
     const panelSectorCode = document.getElementById('panel-sector-code');
     const panelSectorName = document.getElementById('panel-sector-name');
@@ -108,18 +131,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const filterMaxLabel = document.getElementById('filter-max-label');
     const rangeFillBar = document.getElementById('range-fill-bar');
     const ticketQtyLabel = document.getElementById('ticket-qty-label');
-    const footerSectorCode = document.getElementById('footer-sector-code');
 
-    const povSectorCode = document.getElementById('pov-sector-code');
-    const povSectorName = document.getElementById('pov-sector-name');
     const povOverlayCoords = document.getElementById('pov-overlay-coords');
-    const povHeadingSeat = document.getElementById('pov-heading-seat');
-    const povSectorSelect = document.getElementById('pov-sector-select');
-    const povAccessGate = document.getElementById('pov-access-gate');
-    const povRowSelect = document.getElementById('pov-row-select');
-    const povSeatSelect = document.getElementById('pov-seat-select');
-    const povTicketCountLabel = document.getElementById('pov-ticket-count-label');
-    const povTotalPrice = document.getElementById('pov-total-price');
 
     const btnModeSeat = document.getElementById('btn-mode-seat');
     const btnModeOverview = document.getElementById('btn-mode-overview');
@@ -144,14 +157,17 @@ document.addEventListener('DOMContentLoaded', () => {
         stadiumName: activeMatch.stadium_name,
     });
 
+    /** Mengambil data satu sektor berdasarkan kode; jatuh ke sektor 05 bila kode tidak ditemukan. */
     function getSector(code) {
         return sectors.find((s) => s.code === code) || sectors[4] || sectors[0];
     }
 
+    /** Mengecek apakah satu kursi sudah terjual, memakai peta kursi terisi dari server. */
     function isSeatOccupied(sectorCode, rowNumber, seatNumber) {
         return Boolean(occupiedSeats[`${sectorCode}-${rowNumber}-${seatNumber}`]);
     }
 
+    /** Mengecek apakah sejumlah kursi berurutan (sesuai jumlah tiket) masih kosong dan muat dalam satu baris. */
     function canBookBlock(sector, rowNumber, startSeat, count) {
         if (startSeat < 1 || startSeat + count - 1 > sector.seats_per_row) {
             return false;
@@ -164,6 +180,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return true;
     }
 
+    /** Mencari nomor kursi pertama yang masih bisa dipesan dalam satu baris untuk sejumlah tiket; null bila penuh. */
     function findFirstAvailableSeatInRow(sector, rowNumber, count) {
         for (let s = 1; s <= sector.seats_per_row - count + 1; s++) {
             if (canBookBlock(sector, rowNumber, s, count)) {
@@ -173,6 +190,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
     }
 
+    /** Memastikan baris dan kursi terpilih valid; bila bentrok dengan kursi terjual, pindah ke kursi kosong terdekat. */
     function ensureValidRowAndSeat(sector) {
         uiState.rowNumber = Math.min(Math.max(1, uiState.rowNumber), sector.rows_count);
         if (!canBookBlock(sector, uiState.rowNumber, uiState.seatNumber, uiState.ticketCount)) {
@@ -192,22 +210,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    /** Menggambar ulang peta sektor dari atas (tribun, label, lapangan) sesuai sektor terpilih dan filter harga. */
     function renderTopDownStadium() {
         svgEl.innerHTML = '';
 
         svgEl.appendChild(
             createSvgElement('path', {
                 d: buildRoundedContourPath(162, 198),
-                fill: '#f1f5fb',
-                stroke: '#e2e8f0',
+                fill: '#161b25',
+                stroke: '#242c3a',
                 'stroke-width': 1.5,
             }),
         );
         svgEl.appendChild(
             createSvgElement('path', {
                 d: buildRoundedContourPath(148, 182),
-                fill: '#f8fafd',
-                stroke: '#e5ebf4',
+                fill: '#1a202c',
+                stroke: '#242c3a',
                 'stroke-width': 1,
             }),
         );
@@ -219,15 +238,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const wedge = createSvgElement('path', {
                 d: buildWedgePath(sector.angle_start + 1.2, sector.angle_end - 1.2, 82, 114, 138, 170),
-                fill: isSelected ? '#eab348' : inPriceRange ? '#e9eff7' : '#f4f6fa',
-                stroke: isSelected ? '#c98e1b' : '#ffffff',
+                fill: isSelected ? '#e3b44f' : inPriceRange ? '#2a3342' : '#1b212d',
+                stroke: isSelected ? '#f0cf85' : '#141923',
                 'stroke-width': isSelected ? 2 : 1.5,
                 opacity: inPriceRange || isSelected ? '1' : '0.35',
                 class: 'sector-wedge',
                 'data-sector-code': sector.code,
                 role: 'button',
                 tabindex: '0',
-                'aria-label': `Sektor ${sector.code} ${sector.name}, harga ${formatRupiah(sector.price)}`,
+                'aria-pressed': isSelected ? 'true' : 'false',
+                'aria-label': `Sektor ${sector.code} ${sector.name}, harga ${formatRupiah(sector.price)}${inPriceRange ? '' : ', di luar rentang harga'}`,
             });
 
             wedge.addEventListener('click', () => selectSector(sector.code));
@@ -247,10 +267,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 y: (labelPt[1] + 4).toFixed(1),
                 'text-anchor': 'middle',
                 'font-size': isSelected ? '12' : '10.5',
-                'font-weight': '700',
+                'font-weight': '500',
                 'font-family': 'JetBrains Mono, monospace',
-                fill: isSelected ? '#08122b' : inPriceRange ? '#1e3568' : '#94a3b8',
-                class: 'pointer-events-none',
+                fill: isSelected ? '#161106' : inPriceRange ? '#d5dbe6' : '#8b94a6',
+                class: 'at-svg-label',
             });
             label.textContent = sector.code;
             svgEl.appendChild(label);
@@ -259,7 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
         svgEl.appendChild(
             createSvgElement('path', {
                 d: buildRoundedContourPath(76, 108),
-                fill: '#14274e',
+                fill: '#0f131b',
             }),
         );
 
@@ -275,7 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 width: pitchW,
                 height: pitchH,
                 rx: 3,
-                fill: '#19a358',
+                fill: '#2c8a59',
             }),
         );
 
@@ -289,7 +309,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         y: pitchY + i * stripeH,
                         width: pitchW,
                         height: stripeH,
-                        fill: '#1eb664',
+                        fill: '#339a65',
                         opacity: '0.55',
                     }),
                 );
@@ -377,16 +397,17 @@ document.addEventListener('DOMContentLoaded', () => {
             y: '313',
             'text-anchor': 'middle',
             'font-size': '9',
-            'font-weight': '700',
+            'font-weight': '500',
             'letter-spacing': '1.5',
-            fill: '#eab348',
+            fill: '#a3acbb',
         });
-        badgeText.textContent = 'ARENA 3D';
+        badgeText.textContent = 'Arena 3D';
         svgEl.appendChild(badgeText);
 
         renderMiniMapOverlay();
     }
 
+    /** Menggambar peta mini di sudut layar 3D; klik pada sektornya ikut memilih sektor. */
     function renderMiniMapOverlay() {
         if (!minimapSvgEl) {
             return;
@@ -401,10 +422,9 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const wedge = createSvgElement('path', {
                 d: pathStr,
-                fill: isSelected ? '#eab348' : '#64748b',
-                stroke: '#0f172a',
+                fill: isSelected ? '#e3b44f' : '#3a455a',
+                stroke: '#0d1017',
                 'stroke-width': 3,
-                class: 'cursor-pointer',
             });
             wedge.addEventListener('click', () => selectSector(sector.code));
             g.appendChild(wedge);
@@ -425,13 +445,13 @@ document.addEventListener('DOMContentLoaded', () => {
         );
     }
 
+    /** Mengisi pilihan nomor baris untuk satu elemen select sesuai jumlah baris sektor. */
     function populateRowOptions(selectEl, sector) {
         selectEl.innerHTML = '';
         for (let r = 1; r <= sector.rows_count; r++) {
             const opt = document.createElement('option');
             opt.value = String(r);
             opt.textContent = String(r);
-            opt.className = 'text-ink bg-white';
             if (r === uiState.rowNumber) {
                 opt.selected = true;
             }
@@ -439,17 +459,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    /** Mengisi pilihan nomor kursi; kursi terjual dinonaktifkan dan diberi keterangan. */
     function populateSeatOptions(selectEl, sector) {
         selectEl.innerHTML = '';
         for (let s = 1; s <= sector.seats_per_row; s++) {
             const available = canBookBlock(sector, uiState.rowNumber, s, uiState.ticketCount);
             const opt = document.createElement('option');
             opt.value = String(s);
-            opt.className = 'text-ink bg-white';
             if (uiState.ticketCount > 1 && available) {
                 opt.textContent = `${s}–${s + uiState.ticketCount - 1}`;
             } else {
-                opt.textContent = available ? String(s) : `${s} (Terjual)`;
+                opt.textContent = available ? String(s) : `${s} (terjual)`;
             }
             if (!available) {
                 opt.disabled = true;
@@ -461,19 +481,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function populatePovSectorOptions() {
-        povSectorSelect.innerHTML = '';
-        for (const s of sectors) {
-            const opt = document.createElement('option');
-            opt.value = s.code;
-            opt.textContent = `${s.code} · ${s.name}`;
-            if (s.code === uiState.selectedSectorCode) {
-                opt.selected = true;
-            }
-            povSectorSelect.appendChild(opt);
-        }
-    }
-
+    /** Menggambar denah satu baris kursi sebagai deretan tombol (kosong, terjual, dipilih). */
     function renderMiniSeatStrip(sector) {
         stripRowLabel.textContent = String(uiState.rowNumber);
         panelSeatStrip.innerHTML = '';
@@ -488,16 +496,9 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.textContent = String(s);
             btn.disabled = occupied;
 
-            if (isSelected) {
-                btn.className =
-                    'h-7 rounded text-[11px] font-bold font-mono bg-gold-500 text-navy-950 ring-1 ring-white';
-            } else if (occupied) {
-                btn.className =
-                    'h-7 rounded text-[11px] font-mono bg-white/10 text-slate-500 cursor-not-allowed line-through';
-            } else {
-                btn.className =
-                    'h-7 rounded text-[11px] font-semibold font-mono bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/40 border border-emerald-400/30';
-            }
+            // Kelas status (dipilih, terjual, kosong) didefinisikan di arenatiket.css
+            btn.className = isSelected ? 'at-seat at-seat--picked' : occupied ? 'at-seat at-seat--taken' : 'at-seat';
+            btn.setAttribute('aria-label', `Kursi ${s}${occupied ? ', terjual' : ''}`);
 
             btn.addEventListener('click', () => {
                 if (canBookBlock(sector, uiState.rowNumber, s, uiState.ticketCount)) {
@@ -510,6 +511,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    /**
+     * Menyelaraskan seluruh tampilan dengan uiState: panel kursi, label, slider, peta, dan kamera 3D.
+     * Dipanggil setiap kali pilihan pengguna berubah.
+     */
     function syncAllControls(immediateCamera = false) {
         const sector = getSector(uiState.selectedSectorCode);
         ensureValidRowAndSeat(sector);
@@ -523,27 +528,22 @@ document.addEventListener('DOMContentLoaded', () => {
         populateRowOptions(panelRowSelect, sector);
         populateSeatOptions(panelSeatSelect, sector);
         renderMiniSeatStrip(sector);
-        footerSectorCode.textContent = sector.code;
 
-        povSectorCode.textContent = sector.code;
-        povSectorName.textContent = sector.name;
-        povAccessGate.textContent = sector.access_gate;
         const timeLabel = { day: 'Siang 14:00', sunset: 'Sore 17:30', night: 'Malam 19:30' }[uiState.timeOfDay];
         const weatherLabel = { clear: 'Cerah', cloudy: 'Mendung', rain: 'Hujan' }[uiState.weather];
 
-        povHeadingSeat.textContent =
-            uiState.ticketCount > 1
-                ? `${uiState.seatNumber}–${uiState.seatNumber + uiState.ticketCount - 1}`
-                : String(uiState.seatNumber);
-        povOverlayCoords.textContent = `Sektor ${sector.code} · Baris ${uiState.rowNumber} · Kursi ${uiState.seatNumber} · ${timeLabel} · ${weatherLabel}`;
-        povTicketCountLabel.textContent = `${uiState.ticketCount} Tiket`;
-        povTotalPrice.textContent = formatRupiah(sector.price * uiState.ticketCount);
+        povOverlayCoords.textContent = formatSeatCode(sector.code, uiState.rowNumber, uiState.seatNumber);
+        povOverlayCoords.title = `${timeLabel} · ${weatherLabel}`;
 
-        populatePovSectorOptions();
-        populateRowOptions(povRowSelect, sector);
-        populateSeatOptions(povSeatSelect, sector);
+        // Teks alternatif untuk pembaca layar: kanvas 3D dan pengumuman saat pilihan berubah
+        const seatSpoken = `Sektor ${sector.code}, baris ${uiState.rowNumber}, kursi ${uiState.seatNumber}`;
+        canvas3d.setAttribute('aria-label', `Pandangan 3D dari ${seatSpoken}, ${timeLabel.toLowerCase()}, ${weatherLabel.toLowerCase()}`);
+        if (liveRegion) {
+            liveRegion.textContent = `${seatSpoken}, ${ticketLabel(uiState.ticketCount)}, ${formatRupiah(sector.price * uiState.ticketCount)}`;
+        }
 
-        ticketQtyLabel.textContent = `${uiState.ticketCount} Tiket`;
+
+        ticketQtyLabel.textContent = ticketLabel(uiState.ticketCount);
         filterMinLabel.textContent = formatRupiah(uiState.minPrice);
         filterMaxLabel.textContent = formatRupiah(uiState.maxPrice);
 
@@ -563,6 +563,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    /** Memilih sektor baru dan mengatur baris serta kursi awalnya ke posisi tengah. */
     function selectSector(code) {
         uiState.selectedSectorCode = code;
         const sector = getSector(code);
@@ -571,27 +572,15 @@ document.addEventListener('DOMContentLoaded', () => {
         syncAllControls();
     }
 
+    /** Menandai tombol mode kamera (duduk atau tinjau) yang sedang aktif. */
     function updateCameraModeButtons(mode) {
-        if (mode === 'seat') {
-            btnModeSeat.className =
-                'rounded-lg px-3 py-1.5 text-xs font-bold tracking-wider uppercase bg-gold-500 text-navy-950 shadow transition';
-            btnModeOverview.className =
-                'rounded-lg px-3 py-1.5 text-xs font-bold tracking-wider uppercase bg-navy-900 text-slate-200 border border-white/20 hover:bg-navy-800 transition';
-        } else {
-            btnModeOverview.className =
-                'rounded-lg px-3 py-1.5 text-xs font-bold tracking-wider uppercase bg-gold-500 text-navy-950 shadow transition';
-            btnModeSeat.className =
-                'rounded-lg px-3 py-1.5 text-xs font-bold tracking-wider uppercase bg-navy-900 text-slate-200 border border-white/20 hover:bg-navy-800 transition';
-        }
+        btnModeSeat.classList.toggle('active', mode === 'seat');
+        btnModeOverview.classList.toggle('active', mode !== 'seat');
+        btnModeSeat.setAttribute('aria-pressed', String(mode === 'seat'));
+        btnModeOverview.setAttribute('aria-pressed', String(mode !== 'seat'));
     }
 
-    function focus3DSection() {
-        viewer3D.setCameraMode('seat');
-        updateCameraModeButtons('seat');
-        viewer3D.resetLookDirection();
-        section3d?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-
+    /** Mengisi ringkasan harga dan kursi di dialog pembayaran, lalu membukanya. */
     function openCheckoutModal() {
         const sector = getSector(uiState.selectedSectorCode);
         ensureValidRowAndSeat(sector);
@@ -604,19 +593,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const subtotal = sector.price * uiState.ticketCount;
         const grandTotal = subtotal + SERVICE_FEE;
 
-        checkoutSeatSummary.textContent = `Sektor ${sector.code} · Pintu ${sector.access_gate} · Baris ${uiState.rowNumber} · Kursi ${seatDisplay}`;
-        checkoutQtyText.textContent = `${uiState.ticketCount} Tiket`;
+        checkoutSeatSummary.textContent = formatSeatCode(sector.code, uiState.rowNumber, seatDisplay);
+        checkoutQtyText.textContent = ticketLabel(uiState.ticketCount);
         checkoutSubtotal.textContent = formatRupiah(subtotal);
         checkoutGrandTotal.textContent = formatRupiah(grandTotal);
-        checkoutErrorBox.classList.add('hidden');
+        checkoutErrorBox.classList.add('d-none');
         checkoutErrorBox.textContent = '';
 
         checkoutDialog.showModal();
     }
 
-    document.getElementById('btn-view-seat-3d')?.addEventListener('click', focus3DSection);
     document.getElementById('btn-pay-from-panel')?.addEventListener('click', openCheckoutModal);
-    document.getElementById('btn-pay-from-3d')?.addEventListener('click', openCheckoutModal);
     document.getElementById('btn-close-checkout')?.addEventListener('click', () => checkoutDialog.close());
 
     document.getElementById('btn-qty-minus')?.addEventListener('click', () => {
@@ -657,11 +644,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    /** Menanggapi perubahan baris dari select mana pun (panel atau bilah 3D). */
     const handleRowChange = (newRow) => {
         uiState.rowNumber = Number(newRow);
         syncAllControls();
     };
 
+    /** Menanggapi perubahan kursi dari select mana pun (panel atau bilah 3D). */
     const handleSeatChange = (newSeat) => {
         uiState.seatNumber = Number(newSeat);
         syncAllControls();
@@ -669,15 +658,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     panelRowSelect?.addEventListener('change', (e) => handleRowChange(e.target.value));
     panelSeatSelect?.addEventListener('change', (e) => handleSeatChange(e.target.value));
-    povRowSelect?.addEventListener('change', (e) => handleRowChange(e.target.value));
-    povSeatSelect?.addEventListener('change', (e) => handleSeatChange(e.target.value));
-
-    povSectorSelect?.addEventListener('change', (e) => {
-        uiState.selectedSectorCode = e.target.value;
-        const sector = getSector(uiState.selectedSectorCode);
-        ensureValidRowAndSeat(sector);
-        syncAllControls();
-    });
 
     btnModeSeat?.addEventListener('click', () => {
         viewer3D.setCameraMode('seat');
@@ -711,19 +691,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const simTimeBtns = document.querySelectorAll('.sim-time-btn');
     const simWeatherBtns = document.querySelectorAll('.sim-weather-btn');
 
+    /** Menandai tombol waktu dan cuaca yang sedang aktif pada simulasi 3D. */
     const updateSimButtons = () => {
-        simTimeBtns.forEach((btn) => {
-            const active = btn.dataset.simTime === uiState.timeOfDay;
-            btn.className = active
-                ? 'sim-time-btn rounded-md px-2.5 py-1 font-semibold bg-gold-500 text-navy-950 transition'
-                : 'sim-time-btn rounded-md px-2.5 py-1 font-semibold bg-white/10 text-slate-200 hover:bg-white/20 transition';
-        });
-        simWeatherBtns.forEach((btn) => {
-            const active = btn.dataset.simWeather === uiState.weather;
-            btn.className = active
-                ? 'sim-weather-btn rounded-md px-2.5 py-1 font-semibold bg-gold-500 text-navy-950 transition'
-                : 'sim-weather-btn rounded-md px-2.5 py-1 font-semibold bg-white/10 text-slate-200 hover:bg-white/20 transition';
-        });
+        const mark = (btn, on) => {
+            btn.classList.toggle('active', on);
+            btn.setAttribute('aria-pressed', String(on));
+        };
+        simTimeBtns.forEach((btn) => mark(btn, btn.dataset.simTime === uiState.timeOfDay));
+        simWeatherBtns.forEach((btn) => mark(btn, btn.dataset.simWeather === uiState.weather));
     };
 
     simTimeBtns.forEach((btn) => {
@@ -746,14 +721,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     checkoutForm?.addEventListener('submit', async (event) => {
         event.preventDefault();
-        checkoutErrorBox.classList.add('hidden');
+        checkoutErrorBox.classList.add('d-none');
 
         const sector = getSector(uiState.selectedSectorCode);
         const formData = new FormData(checkoutForm);
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
         btnSubmitBooking.disabled = true;
-        btnSubmitBooking.textContent = 'Memproses Tiket...';
+        btnSubmitBooking.textContent = 'Memproses tiket';
 
         try {
             const response = await fetch(bookingUrl, {
@@ -782,9 +757,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const firstError =
                     (data.errors && Object.values(data.errors).flat()[0]) ||
                     data.message ||
-                    'Pemesanan gagal diproses.';
+                    'Pemesanan gagal diproses';
                 checkoutErrorBox.textContent = firstError;
-                checkoutErrorBox.classList.remove('hidden');
+                checkoutErrorBox.classList.remove('d-none');
                 return;
             }
 
@@ -792,11 +767,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.location.href = data.ticket_url;
             }
         } catch {
-            checkoutErrorBox.textContent = 'Terjadi gangguan koneksi saat menerbitkan tiket.';
-            checkoutErrorBox.classList.remove('hidden');
+            checkoutErrorBox.textContent = 'Koneksi terputus saat menerbitkan tiket';
+            checkoutErrorBox.classList.remove('d-none');
         } finally {
             btnSubmitBooking.disabled = false;
-            btnSubmitBooking.textContent = 'Terbitkan Tiket Elektronik';
+            btnSubmitBooking.textContent = 'Terbitkan tiket elektronik';
         }
     });
 

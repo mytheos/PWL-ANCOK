@@ -25,3 +25,17 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Alat bantu AI / state sesi (bukan bagian proyek)
+.omc/
+**/.omc/
+.claude/settings.local.json
+.claude/worktrees/
+
+# Cache dan laporan sementara Impeccable (config.json dan design.json tetap dilacak)
+.impeccable/hook.cache.json
+.impeccable/critique/
+
+# Laporan test sementara dan hasil generate
+/coverage
+*.sqlite-journal

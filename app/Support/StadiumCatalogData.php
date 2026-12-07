@@ -5,6 +5,8 @@ namespace App\Support;
 final class StadiumCatalogData
 {
     /**
+     * Daftar laga bawaan untuk mode tanpa basis data.
+     *
      * @return list<array<string, mixed>>
      */
     public static function matches(): array
@@ -62,6 +64,8 @@ final class StadiumCatalogData
     }
 
     /**
+     * Katalog 12 sektor: nama, tingkat, pintu, jumlah baris dan kursi, serta sudut pada peta.
+     *
      * @return list<array<string, mixed>>
      */
     public static function baseSectors(): array
@@ -203,6 +207,8 @@ final class StadiumCatalogData
     }
 
     /**
+     * Menghitung harga setiap sektor untuk satu laga dari harga dasar dan pengali laga.
+     *
      * @return list<array<string, mixed>>
      */
     public static function sectorsForMatch(int $matchId): array

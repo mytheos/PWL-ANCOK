@@ -23,6 +23,7 @@ class StadiumTicketingService
 
     private ?bool $databaseAvailable = null;
 
+    /** Mengecek apakah tabel dan data laga sudah tersedia; bila belum, layanan memakai katalog bawaan dan sesi. */
     public function isDatabaseReady(): bool
     {
         if ($this->databaseAvailable !== null) {
@@ -72,6 +73,8 @@ class StadiumTicketingService
     }
 
     /**
+     * Menyusun seluruh data halaman pemesanan: daftar laga, laga aktif, sektor berharga, kursi terjual, dan tiket terbaru.
+     *
      * @return array{
      *     matches: list<array<string, mixed>>,
      *     activeMatch: array<string, mixed>,
@@ -170,6 +173,8 @@ class StadiumTicketingService
     }
 
     /**
+     * Memvalidasi pilihan kursi lalu menerbitkan tiket; di basis data memakai transaksi agar kursi tidak terjual dua kali.
+     *
      * @param  array{
      *     match_slug: string,
      *     sector_code: string,
@@ -362,6 +367,8 @@ class StadiumTicketingService
     }
 
     /**
+     * Mencari satu tiket berdasarkan kode, dari basis data lebih dulu lalu dari sesi.
+     *
      * @return array<string, mixed>|null
      */
     public function findBooking(string $bookingCode): ?array
@@ -384,6 +391,8 @@ class StadiumTicketingService
     }
 
     /**
+     * Mengambil tiket terbaru untuk riwayat dan lencana "Tiket saya".
+     *
      * @return list<array<string, mixed>>
      */
     public function getRecentBookings(): array
@@ -408,12 +417,15 @@ class StadiumTicketingService
         return $this->getSessionBookings();
     }
 
+    /** Membuat kunci unik kursi dengan format sektor-baris-kursi untuk pencarian cepat kursi terjual. */
     private function seatKey(string $sectorCode, int $rowNumber, int $seatNumber): string
     {
         return sprintf('%s-%d-%d', $sectorCode, $rowNumber, $seatNumber);
     }
 
     /**
+     * Membaca tiket yang tersimpan di sesi pengguna.
+     *
      * @return list<array<string, mixed>>
      */
     private function getSessionBookings(): array
@@ -424,6 +436,8 @@ class StadiumTicketingService
     }
 
     /**
+     * Menyimpan tiket baru di sesi (maksimal 10 terbaru) agar muncul di riwayat.
+     *
      * @param  array<string, mixed>  $booking
      */
     private function rememberSessionBooking(array $booking): void
@@ -439,6 +453,8 @@ class StadiumTicketingService
     }
 
     /**
+     * Mengubah model sektor dan harga laga menjadi larik siap kirim ke JS.
+     *
      * @return array<string, mixed>
      */
     private static function formatSector(StadiumSector $sector, int $price): array
@@ -461,6 +477,8 @@ class StadiumTicketingService
     }
 
     /**
+     * Mengubah model laga menjadi larik siap kirim ke JS.
+     *
      * @return array<string, mixed>
      */
     private function formatMatch(StadiumMatch $match): array
@@ -485,6 +503,8 @@ class StadiumTicketingService
     }
 
     /**
+     * Mengubah model pemesanan menjadi larik yang dipakai view tiket dan riwayat.
+     *
      * @return array<string, mixed>
      */
     private function formatDatabaseBooking(Booking $booking): array

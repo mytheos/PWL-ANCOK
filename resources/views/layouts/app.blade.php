@@ -1,65 +1,65 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-bs-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'ArenaTiket — Pemesanan Kursi Stadion Tiga Dimensi')</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <meta name="description" content="@yield('description', 'ArenaTiket: pilih sektor di peta stadion, lihat pandangan 3D dari kursimu, lalu pesan tiket.')">
+    <title>@yield('title', 'ArenaTiket — Tiket stadion dengan pratinjau 3D')</title>
+
+    {{-- Bootstrap 5.3, Bootstrap Icons, dan font lewat CDN: tanpa langkah build --}}
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500|jetbrains-mono:400,500&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ asset('css/arenatiket.css') }}">
 </head>
-<body class="min-h-screen flex flex-col bg-canvas text-ink antialiased selection:bg-gold-500/25 selection:text-navy-950">
-    {{-- Full-Width Sticky Website Navigation Bar --}}
-    <nav class="no-print sticky top-0 z-40 w-full bg-navy-950/95 backdrop-blur-sm border-b border-white/10 text-white">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-            <a href="{{ route('ticketing.index') }}" class="flex items-center gap-3 group">
-                <span class="w-9 h-9 rounded-lg bg-gold-500 text-navy-950 inline-flex items-center justify-center font-bold shadow-sm group-hover:bg-gold-400 transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 7.5l8.25-4.5 8.25 4.5v9l-8.25 4.5-8.25-4.5v-9z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 7.5L12 12m0 0l8.25-4.5M12 12v9" />
-                    </svg>
-                </span>
-                <div>
-                    <span class="block text-sm sm:text-base font-bold tracking-tight leading-none">ArenaTiket</span>
-                    <span class="block text-[11px] text-slate-400 mt-0.5">Tiket Kursi Stadion Tiga Dimensi</span>
-                </div>
+<body class="d-flex flex-column min-vh-100">
+    {{-- Navigasi atas: logo, tautan yang sudah ada, satu tombol --}}
+    <nav class="navbar navbar-expand-md sticky-top at-nav no-print">
+        <div class="container">
+            <a class="at-brand" href="{{ route('ticketing.index') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 7.5l8.25-4.5 8.25 4.5v9l-8.25 4.5-8.25-4.5v-9z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 7.5L12 12m0 0l8.25-4.5M12 12v9" />
+                </svg>
+                <span>ArenaTiket</span>
             </a>
 
-            <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
-                <a href="{{ route('ticketing.index') }}#seksi-pertandingan" class="hover:text-white transition">Jadwal Laga</a>
-                <a href="{{ route('ticketing.index') }}#seksi-peta" class="hover:text-white transition">Peta &amp; Pilih Kursi</a>
-                <a href="{{ route('ticketing.index') }}#seksi-3d" class="hover:text-white transition">Sudut Pandang 3D</a>
-                <a href="{{ route('bookings.index') }}" class="hover:text-white transition">Riwayat Tiket</a>
-            </div>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav-menu" aria-controls="nav-menu" aria-expanded="false" aria-label="Buka menu">
+                <i class="bi bi-list fs-4"></i>
+            </button>
 
-            <div class="flex items-center gap-3">
-                <a
-                    href="{{ route('bookings.index') }}"
-                    class="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-3 py-1.5 text-xs font-semibold text-slate-100 transition"
-                >
-                    <span>Tiket Saya</span>
-                    <span id="recent-bookings-badge" class="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded bg-gold-500 text-navy-950 font-bold text-[11px]">
-                        @yield('bookings_count', '0')
-                    </span>
-                </a>
+            <div class="collapse navbar-collapse" id="nav-menu">
+                <ul class="navbar-nav ms-md-auto align-items-md-center gap-md-1">
+                    <li class="nav-item"><a class="nav-link" href="{{ route('ticketing.index') }}#seksi-pertandingan">Jadwal laga</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('ticketing.index') }}#seksi-peta">Peta dan kursi</a></li>
+                    <li class="nav-item ms-md-3 mt-2 mt-md-0">
+                        <a class="btn btn-quiet btn-sm d-inline-flex align-items-center gap-2" href="{{ route('bookings.index') }}">
+                            Tiket saya
+                            <span id="recent-bookings-badge" class="at-count">@yield('bookings_count', '0')</span>
+                        </a>
+                    </li>
+                </ul>
             </div>
         </div>
     </nav>
 
-    <div class="flex-1">
+    <main class="flex-grow-1">
         @yield('content')
-    </div>
+    </main>
 
-    <footer class="no-print border-t border-slate-200 bg-white text-ink-muted">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
-            <div>
-                <p class="font-semibold text-navy-950">ArenaTiket · Pemesanan Kursi Stadion Tiga Dimensi</p>
-                <p class="mt-0.5">Pilih sektor pada peta stadion dan tinjau sudut pandang langsung dari kursi sebelum membeli tiket.</p>
-            </div>
-            <div class="flex items-center gap-4">
-                <a href="{{ route('ticketing.index') }}" class="hover:text-navy-900 font-medium">Peta Stadion</a>
-                <a href="{{ route('bookings.index') }}" class="hover:text-navy-900 font-medium">Riwayat Tiket</a>
-            </div>
+    <footer class="border-top no-print py-4 at-text-2 small">
+        <div class="container d-flex flex-column flex-sm-row justify-content-between gap-2">
+            <span>ArenaTiket · pilih sektor, lihat pandangan dari kursi, lalu beli</span>
+            <span class="d-flex gap-3">
+                <a class="at-footlink" href="{{ route('ticketing.index') }}">Peta stadion</a>
+                <a class="at-footlink" href="{{ route('bookings.index') }}">Riwayat tiket</a>
+            </span>
         </div>
     </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    @stack('scripts')
 </body>
 </html>

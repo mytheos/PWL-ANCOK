@@ -7,12 +7,15 @@ use Illuminate\Validation\Rule;
 
 class StoreBookingRequest extends FormRequest
 {
+    /** Pemesanan terbuka untuk semua pengunjung, jadi selalu diizinkan. */
     public function authorize(): bool
     {
         return true;
     }
 
     /**
+     * Aturan validasi data checkout: laga, sektor, baris, kursi, jumlah tiket, identitas pembeli, dan metode bayar.
+     *
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
@@ -39,6 +42,8 @@ class StoreBookingRequest extends FormRequest
     }
 
     /**
+     * Pesan galat berbahasa Indonesia untuk aturan validasi yang paling sering gagal.
+     *
      * @return array<string, string>
      */
     public function messages(): array

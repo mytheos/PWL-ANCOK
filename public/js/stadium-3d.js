@@ -9,22 +9,27 @@
 
 const DEG_TO_RAD = Math.PI / 180;
 
+/** Membatasi nilai agar tetap di antara batas bawah dan atas. */
 function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
 }
 
+/** Interpolasi linear antara dua angka; t=0 memberi a, t=1 memberi b. */
 function lerp(a, b, t) {
     return a + (b - a) * t;
 }
 
+/** Interpolasi linear untuk vektor 3D (posisi atau warna). */
 function lerpVec3(a, b, t) {
     return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 }
 
+/** Kurva easing yang melambat di akhir; dipakai agar gerak kamera terasa halus. */
 function easeOutCubic(t) {
     return 1 - Math.pow(1 - t, 3);
 }
 
+/** Mengubah warna hex (#rrggbb) menjadi tiga angka 0 sampai 1 untuk WebGL; memakai warna cadangan bila format salah. */
 function hexToRgbNorm(hex, fallback = [0.85, 0.2, 0.16]) {
     if (!hex || typeof hex !== 'string') {
         return fallback;
@@ -93,6 +98,7 @@ export function seatWorldPosition(sector, rowNumber, seatNumber) {
     };
 }
 
+/** Membuat matriks proyeksi perspektif dari sudut pandang, rasio layar, serta jarak dekat dan jauh. */
 function mat4Perspective(fovDeg, aspect, near, far) {
     const f = 1 / Math.tan((fovDeg * DEG_TO_RAD) / 2);
     const nf = 1 / (near - far);
@@ -105,6 +111,7 @@ function mat4Perspective(fovDeg, aspect, near, far) {
     ]);
 }
 
+/** Membuat matriks pandang kamera dari posisi mata, titik yang dilihat, dan arah atas. */
 function mat4LookAt(eye, target, up = [0, 1, 0]) {
     let zx = eye[0] - target[0];
     let zy = eye[1] - target[1];
@@ -137,10 +144,12 @@ function mat4LookAt(eye, target, up = [0, 1, 0]) {
     ]);
 }
 
+/** Membuat wadah kosong untuk menampung data vertex (posisi, normal, warna) satu mesh. */
 function createArrayBucket() {
     return { positions: [], normals: [], colors: [], uvs: [], aos: [] };
 }
 
+/** Menambahkan satu segi empat (dua segitiga) ke wadah vertex. */
 function pushQuad(
     arrays,
     p1,
@@ -187,6 +196,7 @@ function pushQuad(
     }
 }
 
+/** Menambahkan segi empat dengan normal per sudut agar permukaannya tampak halus. */
 function pushSmoothQuad(arrays, p1, n1, p2, n2, p3, n3, p4, n4, color, ao = [1, 1, 1, 1]) {
     const verts = [
         [p1, n1, ao[0]],
@@ -205,6 +215,7 @@ function pushSmoothQuad(arrays, p1, n1, p2, n2, p3, n3, p4, n4, color, ao = [1, 
     }
 }
 
+/** Menambahkan satu segitiga ke wadah vertex, dengan warna per sudut. */
 function pushTri(arrays, p1, p2, p3, c1, c2, c3, ao = 1.0) {
     const ux = p2[0] - p1[0];
     const uy = p2[1] - p1[1];
@@ -235,6 +246,7 @@ function pushTri(arrays, p1, p2, p3, c1, c2, c3, ao = 1.0) {
     }
 }
 
+/** Menambahkan balok berukuran dan berputar tertentu ke wadah vertex. */
 function pushBox(arrays, cx, cy, cz, sx, sy, sz, color, ao = 1.0, yaw = 0, pitch = 0) {
     const hx = sx / 2;
     const hy = sy / 2;
@@ -474,6 +486,7 @@ function pushHandrailSegment(arrays, pStart, pEnd, height = 1.0) {
     }
 }
 
+/** Menambahkan pohon sederhana (bulat atau runcing) untuk dekorasi di luar stadion. */
 function pushLowPolyTree(arrays, x, z, scale = 1.0, variant = 'round') {
     const trunkCol = [0.54, 0.36, 0.24];
     const leafCol = [0.45, 0.68, 0.25];
@@ -530,6 +543,7 @@ function buildCloudsMesh(gl) {
     return createMeshBuffers(gl, clouds);
 }
 
+/** Menggambar tekstur langit bergradasi pada canvas 2D. */
 function createSkyTextureCanvas() {
     const w = 1024;
     const h = 512;
@@ -565,6 +579,7 @@ function createSkyTextureCanvas() {
     return canvas;
 }
 
+/** Menggambar tekstur lapangan, garis, dan warna kedua tim pada canvas 2D. */
 function createPitchTextureCanvas(homeColor, awayColor) {
     const size = 2048;
     const canvas = document.createElement('canvas');
@@ -662,6 +677,7 @@ function createPitchTextureCanvas(homeColor, awayColor) {
     return canvas;
 }
 
+/** Menggambar tekstur deretan kursi tribun pada canvas 2D. */
 function createSeatsTextureCanvas() {
     const size = 512;
     const canvas = document.createElement('canvas');
@@ -700,6 +716,7 @@ function createSeatsTextureCanvas() {
     return canvas;
 }
 
+/** Menggambar tekstur papan LED di tepi lapangan berisi nama tim dan stadion. */
 function createLedBoardTextureCanvas(homeTeam, awayTeam, stadiumName) {
     const w = 1024;
     const h = 128;
@@ -723,6 +740,7 @@ function createLedBoardTextureCanvas(homeTeam, awayTeam, stadiumName) {
     return canvas;
 }
 
+/** Menggambar tekstur layar besar (jumbotron) berisi skor dan identitas tim. */
 function createJumbotronTextureCanvas(homeShort, awayShort, homeColor, awayColor, stadiumName) {
     const w = 512;
     const h = 256;
@@ -761,6 +779,7 @@ function createJumbotronTextureCanvas(homeShort, awayShort, homeColor, awayColor
     return canvas;
 }
 
+/** Memilih warna kursi menurut tingkat tribun dan apakah sektornya sedang disorot. */
 function tierSeatColor(isUpperTier, isHighlightedSector) {
     if (isHighlightedSector) {
         return [0.95, 0.72, 0.24];
@@ -771,6 +790,7 @@ function tierSeatColor(isUpperTier, isHighlightedSector) {
     return [0.71, 0.21, 0.19];
 }
 
+/** Membangun seluruh geometri statis stadion: tribun, kursi, penonton, atap, dan sektor yang disorot. */
 function buildStadiumGeometry(sectors, highlightSectorCode, activeSeatCoord, cameraMode, homeRgb, awayRgb) {
     const world = createArrayBucket();
     const sky = createArrayBucket();
@@ -810,6 +830,7 @@ function buildStadiumGeometry(sectors, highlightSectorCode, activeSeatCoord, cam
     // 2. Pitch plane
     const pw = 40;
     const pl = 58.5;
+    /** Menambahkan satu segi empat (dua segitiga) ke wadah vertex. */
     pushQuad(
         pitch,
         [-pw, 0, -pl],
@@ -1116,8 +1137,10 @@ function buildStadiumGeometry(sectors, highlightSectorCode, activeSeatCoord, cam
 
         // Recessed Dark Vomitory Tunnel Mouth
         const midAng = (aStart + aEnd) / 2;
-        const vomD = upperStartD + 3 * 1.15;
-        const vomY = upperStartY + 3 * 0.72;
+        // Dipasang di dinding belakang tingkat atas. Sebelumnya berdiri di baris ke-4 dan menutupi
+        // pandangan kursi tengah baris 13-14 (sektor 18 baris) karena kamera menatapnya dari jarak ~1 m.
+        const vomD = upperStartD + (totalRows - lowerRows) * 1.15;
+        const vomY = upperStartY + (totalRows - lowerRows) * 0.72;
         const vL = stadiumContourPoint(midAng - 1.4, vomD, vomY);
         const vR = stadiumContourPoint(midAng + 1.4, vomD, vomY);
         const vLT = stadiumContourPoint(midAng - 1.4, vomD, vomY + 2.2);
@@ -1280,6 +1303,7 @@ function buildAnimatedMatchFrame(elapsedSec, homeRgb, awayRgb) {
     // 1 Referee near play
     const refX = clamp(ballX * 0.55 - 8, -26, 26);
     const refZ = clamp(ballZ * 0.65 + 4, -38, 38);
+    /** Menambahkan satu pemain dengan pose berlari berdasarkan fase langkah dan kecepatan. */
     pushSmoothPlayer(
         dyn,
         refX,
@@ -1458,6 +1482,7 @@ function computeEnvironmentPreset(timeOfDay, weather) {
     return result;
 }
 
+/** Mengompilasi satu shader GLSL dan melempar galat bila gagal. */
 function compileShader(gl, type, source) {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, source);
@@ -1469,6 +1494,7 @@ function compileShader(gl, type, source) {
     return shader;
 }
 
+/** Menautkan shader vertex dan fragment menjadi satu program WebGL. */
 function createProgram(gl, vsSource, fsSource) {
     const program = gl.createProgram();
     gl.attachShader(program, compileShader(gl, gl.VERTEX_SHADER, vsSource));
@@ -1481,6 +1507,7 @@ function createProgram(gl, vsSource, fsSource) {
     return program;
 }
 
+/** Mengunggah data vertex satu mesh ke buffer GPU. */
 function createMeshBuffers(gl, arrays, usage = gl.STATIC_DRAW) {
     const count = arrays.positions.length / 3;
     const buffers = {
@@ -1510,6 +1537,7 @@ function createMeshBuffers(gl, arrays, usage = gl.STATIC_DRAW) {
     return buffers;
 }
 
+/** Memperbarui isi buffer GPU untuk mesh yang berubah tiap bingkai (pemain, hujan). */
 function updateDynamicBuffers(gl, buffers, arrays) {
     buffers.count = arrays.positions.length / 3;
 
@@ -1529,6 +1557,7 @@ function updateDynamicBuffers(gl, buffers, arrays) {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays.aos), gl.DYNAMIC_DRAW);
 }
 
+/** Mengunggah canvas sebagai tekstur WebGL, termasuk filter anisotropik bila tersedia. */
 function uploadTexture(gl, canvas, wrapS = gl.CLAMP_TO_EDGE, wrapT = gl.CLAMP_TO_EDGE, anisoExt = null) {
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -1548,6 +1577,7 @@ function uploadTexture(gl, canvas, wrapS = gl.CLAMP_TO_EDGE, wrapT = gl.CLAMP_TO
 }
 
 export class Stadium3DViewer {
+    /** Menyiapkan penampil: menyimpan opsi tim dan sektor, lalu memulai init(). */
     constructor(canvas, options = {}) {
         this.canvas = canvas;
         this.sectors = options.sectors || [];
@@ -1600,6 +1630,7 @@ export class Stadium3DViewer {
         this.init();
     }
 
+    /** Menyiapkan konteks WebGL, program shader, tekstur, mesh, dan memulai putaran render. */
     init() {
         const gl = this.canvas.getContext('webgl', { antialias: true, alpha: false });
         if (!gl) {
@@ -1786,6 +1817,7 @@ export class Stadium3DViewer {
         this.startLoop();
     }
 
+    /** Mengganti waktu hari dan cuaca; langit, cahaya, dan hujan berpindah halus menuju preset baru. */
     setEnvironment({ timeOfDay, weather }) {
         if (timeOfDay) {
             this.timeOfDay = timeOfDay;
@@ -1796,6 +1828,7 @@ export class Stadium3DViewer {
         this.envTarget = computeEnvironmentPreset(this.timeOfDay, this.weather);
     }
 
+    /** Membangun ulang geometri stadion setelah kursi, sektor, atau mode kamera berubah. */
     rebuildGeometry() {
         if (!this.gl || !this.activeSector) {
             return;
@@ -1831,6 +1864,7 @@ export class Stadium3DViewer {
         this.jumbotronMesh = createMeshBuffers(this.gl, geom.jumbotron);
     }
 
+    /** Mengatur kursi aktif (sektor, baris, nomor) dan memindahkan kamera ke sana. */
     setSeat({ sector, rowNumber, seatNumber, immediate = false }) {
         const sectorChanged = !this.activeSector || this.activeSector.code !== sector.code;
         this.activeSector = sector;
@@ -1844,6 +1878,7 @@ export class Stadium3DViewer {
         this.updateCameraTargets(immediate);
     }
 
+    /** Beralih antara kamera dari kursi dan kamera tinjau stadion. */
     setCameraMode(mode) {
         this.cameraMode = mode === 'overview' ? 'overview' : 'seat';
         this.targetYawOffset = 0;
@@ -1852,6 +1887,7 @@ export class Stadium3DViewer {
         this.updateCameraTargets(false);
     }
 
+    /** Mengembalikan arah pandang ke tengah lapangan dan zoom ke sudut pandang awal. */
     resetLookDirection() {
         this.targetYawOffset = 0;
         this.targetPitchOffset = 0;
@@ -1859,10 +1895,12 @@ export class Stadium3DViewer {
         this.updateCameraTargets(false);
     }
 
+    /** Mengubah sudut pandang (zoom) kamera, dibatasi rentang aman. */
     adjustZoom(deltaFov) {
         this.targetFov = clamp(this.targetFov + deltaFov, 36, 74);
     }
 
+    /** Menghitung posisi dan arah kamera tujuan dari kursi dan mode; bisa langsung atau bergerak halus. */
     updateCameraTargets(immediate = false) {
         if (!this.activeSector) {
             return;
@@ -1909,6 +1947,7 @@ export class Stadium3DViewer {
         }
     }
 
+    /** Memasang kontrol mouse, sentuh, dan roda untuk menengok dan zoom. */
     bindPointerEvents() {
         const onDown = (clientX, clientY) => {
             this.isDragging = true;
@@ -1971,6 +2010,7 @@ export class Stadium3DViewer {
         );
     }
 
+    /** Menyesuaikan ukuran canvas dan viewport dengan ukuran kontainer. */
     resizeCanvas() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const displayW = Math.max(1, Math.floor(this.canvas.clientWidth * dpr));
@@ -1982,6 +2022,7 @@ export class Stadium3DViewer {
         }
     }
 
+    /** Mengikat buffer sebuah mesh ke atribut shader sebelum digambar. */
     bindMesh(mesh) {
         const gl = this.gl;
         gl.bindBuffer(gl.ARRAY_BUFFER, mesh.position);
@@ -2005,6 +2046,7 @@ export class Stadium3DViewer {
         gl.vertexAttribPointer(this.attribs.ao, 1, gl.FLOAT, false, 0, 0);
     }
 
+    /** Menggambar satu bingkai: memperbarui animasi, kamera, lalu semua mesh. */
     renderFrame(now) {
         const dt = Math.min(0.05, (now - this.lastFrameTime) / 1000);
         this.lastFrameTime = now;
@@ -2181,6 +2223,7 @@ export class Stadium3DViewer {
         );
     }
 
+    /** Memulai putaran requestAnimationFrame untuk render berkelanjutan. */
     startLoop() {
         const tick = (now) => {
             this.renderFrame(now);
@@ -2189,6 +2232,7 @@ export class Stadium3DViewer {
         this.rafId = requestAnimationFrame(tick);
     }
 
+    /** Menghentikan putaran render dan melepas sumber daya WebGL. */
     destroy() {
         if (this.rafId !== null) {
             cancelAnimationFrame(this.rafId);

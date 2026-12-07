@@ -14,8 +14,8 @@ class StadiumTicketingTest extends TestCase
         $response->assertOk();
         $response->assertSee('PERSIJA');
         $response->assertSee('PERSIB');
-        $response->assertSee('Fokus Sudut Pandang Tiga Dimensi');
-        $response->assertSee('Bayar Sekarang');
+        $response->assertSee('Pandangan 3D dari kursi terpilih');
+        $response->assertSee('Pesan kursi ini');
     }
 
     public function test_switching_match_updates_active_match_header(): void

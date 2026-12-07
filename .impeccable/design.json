@@ -1,0 +1,368 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T11:26:16Z",
+  "title": "Design System: ArenaTiket",
+  "extensions": {
+    "colorMeta": {
+      "pitch-night": {
+        "role": "neutral",
+        "displayName": "Pitch-Night",
+        "canonical": "#0d1017",
+        "tonalRamp": [
+          "#1c2231",
+          "#313c56",
+          "#46567b",
+          "#5b70a1",
+          "#7f90b7",
+          "#a4b0cc",
+          "#c9d0e1",
+          "#eff1f6"
+        ]
+      },
+      "pitch-night-surface": {
+        "role": "neutral",
+        "displayName": "Pitch-Night Surface",
+        "canonical": "#141923",
+        "tonalRamp": [
+          "#1c2331",
+          "#313d56",
+          "#46587b",
+          "#5b72a0",
+          "#7f92b6",
+          "#a5b2cb",
+          "#cad1e1",
+          "#eff1f6"
+        ]
+      },
+      "pitch-night-raised": {
+        "role": "neutral",
+        "displayName": "Pitch-Night Raised",
+        "canonical": "#1b212d",
+        "tonalRamp": [
+          "#1d2330",
+          "#333e54",
+          "#485879",
+          "#5e739d",
+          "#8292b4",
+          "#a6b2ca",
+          "#cbd2e0",
+          "#eff1f5"
+        ]
+      },
+      "chalk": {
+        "role": "neutral",
+        "displayName": "Chalk",
+        "canonical": "#e8ebf0",
+        "tonalRamp": [
+          "#1e242e",
+          "#354052",
+          "#4c5b75",
+          "#637798",
+          "#8696b0",
+          "#a9b4c7",
+          "#ccd3de",
+          "#f0f2f5"
+        ]
+      },
+      "chalk-secondary": {
+        "role": "neutral",
+        "displayName": "Chalk Secondary",
+        "canonical": "#a3acbb",
+        "tonalRamp": [
+          "#21252c",
+          "#39414e",
+          "#525d6f",
+          "#6b7991",
+          "#8c97aa",
+          "#adb5c3",
+          "#cfd4db",
+          "#f0f2f4"
+        ]
+      },
+      "chalk-muted": {
+        "role": "neutral",
+        "displayName": "Chalk Muted",
+        "canonical": "#7f889a",
+        "tonalRamp": [
+          "#22252b",
+          "#3b414b",
+          "#555d6c",
+          "#6f798c",
+          "#8f97a7",
+          "#b0b5c0",
+          "#d0d3da",
+          "#f1f2f4"
+        ]
+      },
+      "floodlight-gold": {
+        "role": "primary",
+        "displayName": "Floodlight Gold",
+        "canonical": "#e3b44f",
+        "tonalRamp": [
+          "#42300b",
+          "#745513",
+          "#a77a1b",
+          "#d99f23",
+          "#e3b552",
+          "#ebcb84",
+          "#f3e0b7",
+          "#fbf6e9"
+        ]
+      },
+      "sector-available": {
+        "role": "neutral",
+        "displayName": "Sector Available",
+        "canonical": "#2a3342",
+        "tonalRamp": [
+          "#1e242f",
+          "#344052",
+          "#4b5b76",
+          "#62779a",
+          "#8595b1",
+          "#a8b4c8",
+          "#ccd3de",
+          "#eff2f5"
+        ]
+      },
+      "turf-green": {
+        "role": "semantic",
+        "displayName": "Turf Green",
+        "canonical": "#2c8a59",
+        "tonalRamp": [
+          "#123a25",
+          "#216642",
+          "#2f925e",
+          "#3dbf7b",
+          "#67cf99",
+          "#93ddb6",
+          "#bfebd4",
+          "#ecf9f2"
+        ]
+      },
+      "paid-green": {
+        "role": "semantic",
+        "displayName": "Paid Green",
+        "canonical": "#3fa774",
+        "tonalRamp": [
+          "#153827",
+          "#256244",
+          "#358c61",
+          "#45b77f",
+          "#6ec89c",
+          "#98d8b9",
+          "#c2e8d5",
+          "#ecf8f2"
+        ]
+      },
+      "alert-coral": {
+        "role": "semantic",
+        "displayName": "Alert Coral",
+        "canonical": "#e07a6e",
+        "tonalRamp": [
+          "#3f130d",
+          "#6f2118",
+          "#9f2f22",
+          "#cf3d2c",
+          "#dc685a",
+          "#e6948a",
+          "#f0c0ba",
+          "#fbecea"
+        ]
+      },
+      "ticket-paper": {
+        "role": "neutral",
+        "displayName": "Ticket Paper",
+        "canonical": "#f1eee6",
+        "tonalRamp": [
+          "#312b1b",
+          "#564c30",
+          "#7c6d45",
+          "#a18e5a",
+          "#b7a87f",
+          "#ccc1a4",
+          "#e1dac9",
+          "#f6f4ef"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Nama tim di hero."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Judul kartu langkah."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Judul riwayat dan dialog."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Teks umum."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Label kolom dan keterangan, kalimat biasa."
+      },
+      "seat-code": {
+        "displayName": "Seat Code",
+        "purpose": "Kode kursi dan angka dalam mono tabular."
+      }
+    },
+    "shadows": [
+      {
+        "name": "ticket-lift",
+        "value": "0 8px 24px rgba(0, 0, 0, 0.35)",
+        "purpose": "Hanya untuk kartu e-tiket; dihapus saat dicetak."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-quint",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Satu-satunya kurva; dipakai untuk semua transisi warna dan skala."
+      },
+      {
+        "name": "duration-feedback",
+        "value": "160ms",
+        "purpose": "Durasi hover, fokus, dan pilihan kursi."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "576px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "992px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Tombol aksen",
+      "kind": "button",
+      "refersTo": "button-accent",
+      "description": "Aksi utama per bagian: bayar, pesan, pilih kursi.",
+      "html": "<button class=\"ds-btn-accent\">Bayar sekarang</button>",
+      "css": ".ds-btn-accent{background:#e3b44f;color:#161106;border:1px solid #e3b44f;border-radius:8px;padding:8px 24px;font:500 15px 'Instrument Sans',system-ui,sans-serif;transition:background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),transform 160ms cubic-bezier(0.22, 1, 0.36, 1);cursor:pointer}.ds-btn-accent:hover{background:#ecc473;border-color:#ecc473}.ds-btn-accent:active{transform:scale(.98)}.ds-btn-accent:focus-visible{outline:2px solid #e8ebf0;outline-offset:2px}"
+    },
+    {
+      "name": "Tombol tenang",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Aksi sekunder dan pilihan segmen; aktif menjadi emas.",
+      "html": "<button class=\"ds-btn-quiet\">Lihat stadion 3D</button>",
+      "css": ".ds-btn-quiet{background:transparent;color:#e8ebf0;border:1px solid rgba(232,235,240,.09);border-radius:8px;padding:8px 24px;font:500 15px 'Instrument Sans',system-ui,sans-serif;transition:background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);cursor:pointer}.ds-btn-quiet:hover{background:#1b212d;border-color:rgba(232,235,240,.2)}.ds-btn-quiet:focus-visible{outline:2px solid #e3b44f;outline-offset:2px}"
+    },
+    {
+      "name": "Kartu",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Wadah langkah: permukaan kedua dengan garis tipis, tanpa bayangan.",
+      "html": "<div class=\"ds-card\"><span class=\"ds-step\">Langkah 1</span><h3>Peta sektor stadion</h3></div>",
+      "css": ".ds-card{background:#141923;color:#e8ebf0;border:1px solid rgba(232,235,240,.09);border-radius:16px;padding:24px;font-family:'Instrument Sans',system-ui,sans-serif}.ds-step{font:400 12px 'JetBrains Mono',monospace;color:#7f889a}.ds-card h3{font-weight:500;font-size:20px;margin:4px 0 0;letter-spacing:-.01em}"
+    },
+    {
+      "name": "Kolom rincian",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Label kecil di atas, nilai mono di bawah.",
+      "html": "<div class=\"ds-field\"><span class=\"ds-field-label\">Pintu masuk</span><span class=\"ds-field-value\">328</span></div>",
+      "css": ".ds-field{background:#1b212d;border:1px solid rgba(232,235,240,.09);border-radius:12px;padding:8px 12px;color:#e8ebf0}.ds-field-label{display:block;font:400 12px 'Instrument Sans',system-ui,sans-serif;color:#7f889a}.ds-field-value{display:block;font:500 16px 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Kode kursi",
+      "kind": "chip",
+      "refersTo": "seat-code",
+      "description": "Tanda khas produk: sektor, baris, kursi dalam mono.",
+      "html": "<span class=\"ds-seatcode\">S05 · B14 · K18</span>",
+      "css": ".ds-seatcode{display:inline-block;padding:2px 8px;border:1px solid rgba(232,235,240,.09);border-bottom-width:2px;border-radius:6px;background:#1b212d;color:#e8ebf0;font:400 13px 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Tombol kursi",
+      "kind": "custom",
+      "refersTo": "seat-button",
+      "description": "Satu kursi dalam denah baris: tersedia, terpilih, terjual.",
+      "html": "<div class=\"ds-seats\"><button class=\"ds-seat\">1</button><button class=\"ds-seat ds-seat-picked\">2</button><button class=\"ds-seat ds-seat-taken\" disabled>3</button></div>",
+      "css": ".ds-seats{display:flex;gap:4px}.ds-seat{width:40px;height:28px;padding:0;border:1px solid rgba(232,235,240,.09);border-radius:6px;background:#1b212d;color:#e8ebf0;font:400 12px 'JetBrains Mono',monospace;transition:border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);cursor:pointer}.ds-seat:hover:not(:disabled){border-color:rgba(227,180,79,.6)}.ds-seat-picked{background:#e3b44f;border-color:#e3b44f;color:#161106;font-weight:500}.ds-seat-taken{background:transparent;color:#7f889a;text-decoration:line-through;cursor:not-allowed}"
+    },
+    {
+      "name": "Navigasi atas",
+      "kind": "nav",
+      "refersTo": null,
+      "description": "Logo, tautan, dan satu tombol tenang dengan hitungan tiket.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-brand\">ArenaTiket</span><span class=\"ds-links\"><a>Jadwal laga</a><a>Peta dan kursi</a><a>Pandangan 3D</a></span><button class=\"ds-count-btn\">Tiket saya <span>3</span></button></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:24px;background:rgba(13,16,23,.94);border-bottom:1px solid rgba(232,235,240,.09);padding:12px 16px;font-family:'Instrument Sans',system-ui,sans-serif;color:#e8ebf0}.ds-brand{font-weight:500;font-size:17px;margin-right:auto}.ds-links{display:flex;gap:4px}.ds-links a{color:#a3acbb;padding:8px 12px;border-radius:8px;transition:color 160ms cubic-bezier(0.22, 1, 0.36, 1),background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);cursor:pointer}.ds-links a:hover{color:#e8ebf0;background:#1b212d}.ds-count-btn{background:transparent;color:#e8ebf0;border:1px solid rgba(232,235,240,.09);border-radius:8px;padding:4px 12px;font:500 14px 'Instrument Sans',sans-serif}.ds-count-btn span{margin-left:8px;padding:0 6px;border-radius:6px;background:#1b212d;font:400 12px 'JetBrains Mono',monospace}"
+    },
+    {
+      "name": "Tiket elektronik",
+      "kind": "custom",
+      "refersTo": "ticket",
+      "description": "Satu-satunya permukaan terang: kertas dengan kepala gelap.",
+      "html": "<article class=\"ds-ticket\"><header><small>Tiket elektronik</small><h3>PERSIJA vs PERSIB</h3></header><div class=\"ds-ticket-body\"><span class=\"ds-ticket-code\">S08 · B14 · K16</span></div></article>",
+      "css": ".ds-ticket{background:#f1eee6;color:#1b1d22;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.35);font-family:'Instrument Sans',system-ui,sans-serif;width:280px}.ds-ticket header{background:#1b1d22;color:#f1eee6;padding:16px 20px}.ds-ticket small{opacity:.7;font-size:12px}.ds-ticket h3{margin:4px 0 0;font-weight:500;font-size:18px}.ds-ticket-body{padding:20px}.ds-ticket-code{display:inline-block;background:#1b1d22;color:#f1eee6;border-radius:6px;padding:2px 8px;font:400 13px 'JetBrains Mono',monospace}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Matchday Control Room",
+    "overview": "ArenaTiket terasa seperti panel di ruang kontrol stadion pada malam pertandingan: gelap, tenang, presisi, dan hangat. Hanya peta sektor dan pandangan 3D yang boleh berwarna kaya; selebihnya adalah tinta kapur di atas malam. Emas menandai satu hal pada satu waktu.",
+    "keyCharacteristics": [
+      "Permukaan gelap bersemu biru, tiga lapis: latar, kartu, dan elemen terangkat.",
+      "Satu aksen emas, dipakai jarang.",
+      "Kode kursi dalam huruf mono kecil, mirip keycap, sebagai tanda khas produk.",
+      "Kedalaman dari selisih permukaan dan garis tipis, bukan bayangan.",
+      "Tiket elektronik tampil sebagai kertas terang di atas halaman gelap."
+    ],
+    "rules": [
+      {
+        "name": "The One Gold Rule",
+        "body": "Emas menandai satu pilihan pada satu waktu. Jika dua hal di layar yang sama sama-sama emas, salah satunya salah.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Moments Rule",
+        "body": "Warna kaya hanya boleh ada di peta sektor dan kanvas 3D. Antarmuka di sekelilingnya tetap netral.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Weights Rule",
+        "body": "Hanya bobot 400 dan 500. Hierarki lahir dari ukuran dan warna, bukan dari huruf tebal.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Semua angka memakai angka tabular supaya sejajar.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Permukaan datar. Selisih warna permukaan dan garis tipis sudah cukup; jangan menambah bayangan atau cahaya.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do pakai Floodlight Gold hanya untuk satu pilihan aktif per bagian.",
+      "Do tulis kode kursi dengan format S05 · B14 · K18 dan huruf mono.",
+      "Do pakai tiga langkah permukaan dan garis Hairline untuk kedalaman.",
+      "Do jaga jarak di kelipatan 4px dan sudut dari skala 6, 8, 12, 16.",
+      "Do tulis label dan tombol dalam kalimat biasa, tanpa titik di akhir.",
+      "Do biarkan hanya peta sektor dan kanvas 3D yang berwarna kaya."
+    ],
+    "donts": [
+      "Don't tambahkan gradasi warna, cahaya berpendar, bayangan berwarna, atau emoji pada antarmuka.",
+      "Don't pakai huruf kapital berjarak lebar atau bobot di atas 500.",
+      "Don't tampilkan fitur operator atau pembayaran sungguhan seolah sudah ada; pembayaran hanya simulasi.",
+      "Don't pakai bentuk pil untuk tombol atau lencana; sudut tetap dari skala di atas.",
+      "Don't biarkan dua elemen emas bersaing di layar yang sama.",
+      "Don't animasikan lebar, tinggi, atau tata letak; transisi hanya warna dan skala kecil."
+    ]
+  }
+}
