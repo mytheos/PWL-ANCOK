@@ -127,6 +127,75 @@ class AuthAndRbacTest extends TestCase
         $this->postJson(route('bookings.store'), [])->assertForbidden();
     }
 
+    public function test_admin_navigation_keeps_admin_on_management_pages(): void
+    {
+        $this->seed(StadiumSeeder::class);
+        $admin = User::query()->where('role', 'admin')->firstOrFail();
+        $this->actingAs($admin);
+
+        $this->get(route('ticketing.index'))->assertRedirect(route('admin.dashboard'));
+        $match = StadiumMatch::query()->where('slug', 'persija-vs-persib')->firstOrFail();
+        $adminPages = [
+            route('admin.dashboard') => 'Dasbor Pengelola Stadion',
+            route('admin.matches.index') => 'Kelola Jadwal & Harga Sektor',
+            route('admin.bookings.index') => 'Daftar Seluruh Pemesanan',
+            route('admin.matches.create') => 'Tambah Pertandingan',
+            route('admin.matches.edit', $match) => 'Ubah Jadwal & Harga Sektor',
+        ];
+
+        foreach ($adminPages as $url => $heading) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee('class="container at-admin-container py-4 py-md-5"', false)
+                ->assertSee('<h1 class="h4 mb-1">'.e($heading).'</h1>', false)
+                ->assertSee('Kelola Jadwal & Harga')
+                ->assertSee('Daftar Pemesanan')
+                ->assertSee('aria-current=', false)
+                ->assertDontSee('Pesan kursi ini');
+        }
+
+        $this->get(route('admin.matches.index'))
+            ->assertSee('Tambah Pertandingan')
+            ->assertSee('Edit & Harga')
+            ->assertSee(route('ticketing.stadium', ['pertandingan' => 'persija-vs-persib']));
+    }
+
+    public function test_admin_can_preview_a_match_without_access_to_booking_controls(): void
+    {
+        $this->seed(StadiumSeeder::class);
+        $admin = User::query()->where('role', 'admin')->firstOrFail();
+        $match = StadiumMatch::query()->where('slug', 'persija-vs-persib')->firstOrFail();
+        $match->update(['status' => 'cancelled']);
+        $booking = $match->bookings()->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('ticketing.stadium', ['pertandingan' => $match->slug]))
+            ->assertOk()
+            ->assertViewHas('state.activeMatch.slug', $match->slug)
+            ->assertViewHas('state.occupiedSeats', ['05-19-14' => true])
+            ->assertSee('data-sold-seat="05-19-14"', false)
+            ->assertSee('Sektor 05 · Baris 19 · Kursi 14')
+            ->assertSee('Pratinjau stadion')
+            ->assertSee('Pandangan 3D dari kursi terpilih')
+            ->assertSee('Peta sektor')
+            ->assertDontSee('Pesan kursi ini')
+            ->assertDontSee('Subtotal')
+            ->assertDontSee('id="ticket-qty-label"', false)
+            ->assertDontSee('id="checkout-dialog"', false)
+            ->assertDontSee('data-booking-url');
+
+        $booking->update(['status' => 'pending', 'expires_at' => now()->subMinute()]);
+
+        $this->get(route('ticketing.stadium', ['pertandingan' => $match->slug]))
+            ->assertOk()
+            ->assertViewHas('state.occupiedSeats', [])
+            ->assertDontSee('data-sold-seat=', false)
+            ->assertDontSee('Sektor 05 · Baris 19 · Kursi 14');
+
+        $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'status' => 'pending']);
+        $this->postJson(route('bookings.store'), [])->assertForbidden();
+    }
+
     public function test_supporter_can_only_view_own_bookings_and_tickets(): void
     {
         $this->seed(StadiumSeeder::class);
