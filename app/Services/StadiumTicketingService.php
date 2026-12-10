@@ -79,21 +79,28 @@ class StadiumTicketingService
      *     storageMode: string,
      * }
      */
-    public function getTicketingState(?string $matchSlug = null): array
+    public function getTicketingState(?string $matchSlug = null, bool $previewOnly = false): array
     {
         if ($this->isDatabaseReady()) {
-            $this->expireStaleBookings();
+            if (! $previewOnly) {
+                $this->expireStaleBookings();
+            }
 
             $matches = StadiumMatch::query()
+                ->when(! $previewOnly, fn ($query) => $query->whereIn('status', ['upcoming', 'ongoing']))
                 ->orderByDesc('is_featured')
                 ->orderBy('kickoff_at')
                 ->get();
 
+            if ($matches->isEmpty()) {
+                $matches = StadiumMatch::query()
+                    ->orderByDesc('is_featured')
+                    ->orderBy('kickoff_at')
+                    ->get();
+            }
+
             $activeModel = $matches->firstWhere('slug', $matchSlug) ?? $matches->firstOrFail();
-            $activeModel->load([
-                'sectorPrices.sector',
-                'activeBookedSeats.sector',
-            ]);
+            $activeModel->load('sectorPrices.sector');
 
             $priceBySectorId = $activeModel->sectorPrices
                 ->keyBy('sector_id');
@@ -110,10 +117,19 @@ class StadiumTicketingService
                 ->all();
 
             $occupiedSeats = [];
-            foreach (StadiumCatalogData::initialOccupiedSeats($activeModel->id) as $seat) {
-                $occupiedSeats[$this->seatKey($seat['sector_code'], $seat['row_number'], $seat['seat_number'])] = true;
+            if ($previewOnly) {
+                $bookedSeats = $activeModel->bookedSeats()
+                    ->whereHas('booking', static fn ($query) => $query->where('status', 'paid'))
+                    ->with('sector:id,code')
+                    ->get(['sector_id', 'row_label', 'seat_number']);
+            } else {
+                $activeModel->load('activeBookedSeats.sector');
+                $bookedSeats = $activeModel->activeBookedSeats;
+                foreach (StadiumCatalogData::initialOccupiedSeats($activeModel->id) as $seat) {
+                    $occupiedSeats[$this->seatKey($seat['sector_code'], $seat['row_number'], $seat['seat_number'])] = true;
+                }
             }
-            foreach ($activeModel->activeBookedSeats as $bookedSeat) {
+            foreach ($bookedSeats as $bookedSeat) {
                 if ($bookedSeat->sector === null) {
                     continue;
                 }
@@ -129,7 +145,7 @@ class StadiumTicketingService
                 'activeMatch' => $this->formatMatch($activeModel),
                 'sectors' => $sectors,
                 'occupiedSeats' => $occupiedSeats,
-                'recentBookings' => $this->getRecentBookings(),
+                'recentBookings' => $previewOnly ? [] : $this->getRecentBookings(),
                 'storageMode' => 'database',
             ];
         }
@@ -138,6 +154,17 @@ class StadiumTicketingService
         $activeMatch = collect($matches)->firstWhere('slug', $matchSlug) ?? $matches[0];
         $sectors = StadiumCatalogData::sectorsForMatch((int) $activeMatch['id']);
 
+        if ($previewOnly) {
+            return [
+                'matches' => $matches,
+                'activeMatch' => $activeMatch,
+                'sectors' => $sectors,
+                'occupiedSeats' => [],
+                'recentBookings' => [],
+                'storageMode' => 'session',
+            ];
+        }
+
         $occupiedSeats = [];
         foreach (StadiumCatalogData::initialOccupiedSeats((int) $activeMatch['id']) as $seat) {
             $occupiedSeats[$this->seatKey($seat['sector_code'], $seat['row_number'], $seat['seat_number'])] = true;
@@ -145,6 +172,14 @@ class StadiumTicketingService
 
         foreach ($this->getSessionBookings() as $booking) {
             if ((int) ($booking['match']['id'] ?? 0) !== (int) $activeMatch['id']) {
+                continue;
+            }
+
+            if (in_array($booking['status'] ?? 'paid', ['expired', 'cancelled'], true)) {
+                continue;
+            }
+
+            if (($booking['status'] ?? 'paid') === 'pending' && isset($booking['expires_at']) && now()->greaterThanOrEqualTo($booking['expires_at'])) {
                 continue;
             }
 
@@ -175,14 +210,6 @@ class StadiumTicketingService
      *     sector_code: string,
      *     row_number: int,
      *     seat_number: int,
-            if (in_array($booking['status'] ?? 'paid', ['expired', 'cancelled'], true)) {
-                continue;
-            }
-
-            if (($booking['status'] ?? 'paid') === 'pending' && isset($booking['expires_at']) && now()->greaterThanOrEqualTo($booking['expires_at'])) {
-                continue;
-            }
-
      *     ticket_count: int,
      *     buyer_name: string,
      *     buyer_email: string,
@@ -199,6 +226,12 @@ class StadiumTicketingService
         if ($match['slug'] !== $payload['match_slug']) {
             throw ValidationException::withMessages([
                 'match_slug' => 'Pertandingan yang dipilih tidak ditemukan.',
+            ]);
+        }
+
+        if (in_array($match['status'] ?? 'upcoming', ['finished', 'cancelled'], true)) {
+            throw ValidationException::withMessages([
+                'match_slug' => 'Pertandingan ini tidak lagi membuka pemesanan tiket.',
             ]);
         }
 
@@ -229,12 +262,6 @@ class StadiumTicketingService
         $seatNumbers = range($startSeat, $endSeat);
         foreach ($seatNumbers as $seatNumber) {
             $key = $this->seatKey((string) $sector['code'], $rowNumber, $seatNumber);
-        if (in_array($match['status'] ?? 'upcoming', ['finished', 'cancelled'], true)) {
-            throw ValidationException::withMessages([
-                'match_slug' => 'Pertandingan ini tidak lagi membuka pemesanan tiket.',
-            ]);
-        }
-
             if (isset($state['occupiedSeats'][$key])) {
                 throw ValidationException::withMessages([
                     'seat_number' => "Kursi nomor {$seatNumber} pada baris {$rowNumber} sudah terjual. Silakan pilih kursi lain.",
@@ -342,6 +369,7 @@ class StadiumTicketingService
 
         $unitPrice = (int) $sector['price'];
         $totalPrice = ($unitPrice * $ticketCount) + self::SERVICE_FEE;
+        $expiresAt = now()->addMinutes(15);
 
         $booking = [
             'user_id' => auth()->id(),
@@ -356,6 +384,12 @@ class StadiumTicketingService
             'total_amount' => $totalPrice,
             'total_price' => $totalPrice,
             'status' => $initialStatus,
+            'expires_at' => $expiresAt->toIso8601String(),
+            'expires_at_label' => $expiresAt->format('d M Y · H:i').' WIB',
+            'paid_at' => $initialStatus === 'paid' ? now()->toIso8601String() : null,
+            'paid_at_label' => $initialStatus === 'paid' ? now()->format('d M Y · H:i').' WIB' : null,
+            'checked_in_at' => null,
+            'checked_in_at_label' => null,
             'created_at_label' => now()->format('d M Y · H:i').' WIB',
             'match' => $match,
             'sector' => $sector,
@@ -369,7 +403,6 @@ class StadiumTicketingService
                 ],
                 $seatNumbers,
             ),
-        $expiresAt = now()->addMinutes(15);
         ];
 
         $this->rememberSessionBooking($booking);
@@ -377,39 +410,6 @@ class StadiumTicketingService
         return $booking;
     }
 
-    /**
-     * Mencari satu tiket berdasarkan kode, dari basis data lebih dulu lalu dari sesi.
-     *
-     * @return array<string, mixed>|null
-     */
-    public function findBooking(string $bookingCode): ?array
-    {
-            'expires_at' => $expiresAt->toIso8601String(),
-            'expires_at_label' => $expiresAt->format('d M Y · H:i').' WIB',
-            'paid_at' => $initialStatus === 'paid' ? now()->toIso8601String() : null,
-            'paid_at_label' => $initialStatus === 'paid' ? now()->format('d M Y · H:i').' WIB' : null,
-            'checked_in_at' => null,
-            'checked_in_at_label' => null,
-        $normalized = strtoupper(trim($bookingCode));
-
-        if ($this->isDatabaseReady()) {
-            $booking = Booking::query()
-                ->with(['user', 'match', 'seats.sector'])
-                ->where('booking_code', $normalized)
-                ->first();
-
-            if ($booking !== null) {
-                return $this->formatDatabaseBooking($booking);
-            }
-        }
-
-        return collect($this->getSessionBookings())
-            ->firstWhere('booking_code', $normalized);
-    }
-
-    /**
-     * Mengambil tiket terbaru untuk riwayat dan lencana "Tiket saya".
-     *
     /**
      * Mengonfirmasi pembayaran simulasi untuk pemesanan yang masih menunggu pembayaran.
      *
@@ -549,6 +549,35 @@ class StadiumTicketingService
         return $found;
     }
 
+    /**
+     * Mencari satu tiket berdasarkan kode, dari basis data lebih dulu lalu dari sesi.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findBooking(string $bookingCode): ?array
+    {
+        $normalized = strtoupper(trim($bookingCode));
+
+        if ($this->isDatabaseReady()) {
+            $this->expireStaleBookings();
+
+            $booking = Booking::query()
+                ->with(['user', 'match', 'seats.sector'])
+                ->where('booking_code', $normalized)
+                ->first();
+
+            if ($booking !== null) {
+                return $this->formatDatabaseBooking($booking);
+            }
+        }
+
+        return collect($this->getSessionBookings())
+            ->firstWhere('booking_code', $normalized);
+    }
+
+    /**
+     * Mengambil tiket terbaru untuk riwayat dan lencana "Tiket saya".
+     *
      * @return list<array<string, mixed>>
      */
     public function getRecentBookings(): array
@@ -588,8 +617,6 @@ class StadiumTicketingService
      *
      * @return list<array<string, mixed>>
      */
-            $this->expireStaleBookings();
-
     private function getSessionBookings(): array
     {
         $bookings = session()->get('stadium_bookings', []);

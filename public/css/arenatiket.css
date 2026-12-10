@@ -576,6 +576,10 @@ h1, h2, h3, h4 {
     cursor: not-allowed;
 }
 
+.at-seat--taken:not(:disabled) {
+    cursor: pointer;
+}
+
 .at-seat--picked {
     background: var(--at-accent);
     border-color: var(--at-accent);
