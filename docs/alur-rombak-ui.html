@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Alur rombak UI ArenaTiket</title>
+    <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500|jetbrains-mono:400,500&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <style>
+        :root { --bg:#0d1017; --surface:#141923; --raised:#1b212d; --line:rgba(232,235,240,.1); --text:#e8ebf0; --text2:#a3acbb; --accent:#e3b44f; }
+        body { background: var(--bg); color: var(--text); font-family: 'Instrument Sans', system-ui, sans-serif; }
+        .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+        .slide { min-height: 100vh; padding: 48px 0; display: flex; flex-direction: column; justify-content: center; border-bottom: 1px solid var(--line); }
+        h1, h2 { font-weight: 500; letter-spacing: -.01em; }
+        .kicker { font-family: 'JetBrains Mono', monospace; font-size: .75rem; color: var(--text2); }
+
+        /* Satu langkah = satu kartu; panah antar kartu digambar dengan CSS */
+        .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 48px 40px; }
+        .step { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+        .step .no { font-family: 'JetBrains Mono', monospace; font-size: .75rem; color: var(--accent); }
+        .step h3 { font-size: 1.25rem; font-weight: 500; margin: 8px 0; }
+        .step p { font-size: .9375rem; color: var(--text2); margin: 0 0 12px; }
+        .step code { display: block; font-size: .75rem; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; white-space: normal; }
+        .step.key { border-color: rgba(227,180,79,.5); }
+        .flow .step:not(:nth-child(4n))::after { content: ''; position: absolute; top: 50%; right: -30px; width: 20px; height: 20px; border-top: 2px solid var(--text2); border-right: 2px solid var(--text2); transform: translateY(-50%) rotate(45deg) scale(.55); transform-origin: center; }
+        .flow .step:not(:nth-child(4n))::before { content: ''; position: absolute; top: 50%; right: -36px; width: 28px; border-top: 2px solid var(--text2); }
+
+        .pass { display: grid; grid-template-columns: repeat(9, 1fr); gap: 8px; }
+        .pass div { background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 12px 8px; text-align: center; font-size: .9375rem; }
+        .pass b { display: block; color: var(--accent); font-family: 'JetBrains Mono', monospace; font-weight: 500; margin-bottom: 4px; }
+
+        .user { display: flex; align-items: stretch; gap: 0; flex-wrap: wrap; }
+        .user .node { flex: 1 1 140px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 16px; text-align: center; }
+        .user .node i { font-style: normal; display: block; font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: .75rem; margin-bottom: 8px; }
+        .user .node span { font-size: .75rem; color: var(--text2); display: block; margin-top: 4px; }
+        .user .arrow { align-self: center; width: 32px; text-align: center; color: var(--text2); font-size: 1.25rem; }
+        .moment { border-color: rgba(227,180,79,.5) !important; }
+
+        @media (max-width: 991.98px) { .flow { grid-template-columns: 1fr 1fr; } .step::before, .step::after { display: none !important; } .pass { grid-template-columns: repeat(3, 1fr); } .user .arrow { display: none; } .user { gap: 8px; } }
+        @media (max-width: 575.98px) { .flow { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- Slide 1: alur kerja rombak UI -->
+    <section class="slide">
+        <span class="kicker">ArenaTiket · rombak UI</span>
+        <h1 class="display-6 mt-2 mb-5">Dari Tailwind ke Bootstrap dalam delapan langkah</h1>
+
+        <div class="flow">
+            <div class="step">
+                <span class="no">01</span><h3>Ambil UI</h3>
+                <p>Salin view, JS, dan logika dari branch temanku</p>
+                <code>git checkout origin/db -- .</code>
+            </div>
+            <div class="step">
+                <span class="no">02</span><h3>Audit</h3>
+                <p>Daftar tanda slop di tiap halaman</p>
+                <code>/unslop</code>
+            </div>
+            <div class="step key">
+                <span class="no">03</span><h3>Tentukan arah</h3>
+                <p>Palet, huruf, dan dua momen utama</p>
+                <code>Tulis direction lima baris</code>
+            </div>
+            <div class="step">
+                <span class="no">04</span><h3>Pasang Bootstrap</h3>
+                <p>CDN saja, tanpa build</p>
+                <code>Bootstrap 5.3 + Icons di layouts/app</code>
+            </div>
+            <div class="step">
+                <span class="no">05</span><h3>Pecah partial</h3>
+                <p>Satu view 563 baris menjadi lima bagian</p>
+                <code>ticketing/partials/*.blade.php</code>
+            </div>
+            <div class="step key">
+                <span class="no">06</span><h3>Sembilan pass</h3>
+                <p>Spasi sampai gerak, berurutan</p>
+                <code>public/css/arenatiket.css</code>
+            </div>
+            <div class="step">
+                <span class="no">07</span><h3>Komentar fungsi</h3>
+                <p>Tujuan setiap function di JS dan PHP</p>
+                <code>/** tujuan fungsi */</code>
+            </div>
+            <div class="step">
+                <span class="no">08</span><h3>Verifikasi</h3>
+                <p>Jalankan, uji alur, dan tes</p>
+                <code>php artisan test</code>
+            </div>
+        </div>
+    </section>
+
+    <!-- Slide 2: sembilan pass -->
+    <section class="slide">
+        <span class="kicker">Langkah 06 diperinci</span>
+        <h2 class="h2 mt-2 mb-5">Sembilan pass, satu per satu</h2>
+        <div class="pass">
+            <div><b>1</b>Spasi</div>
+            <div><b>2</b>Warna</div>
+            <div><b>3</b>Ikon</div>
+            <div><b>4</b>Teks</div>
+            <div><b>5</b>Huruf</div>
+            <div><b>6</b>Tata letak</div>
+            <div><b>7</b>Detail</div>
+            <div><b>8</b>Visual</div>
+            <div><b>9</b>Gerak</div>
+        </div>
+        <div class="row g-3 mt-4">
+            <div class="col-md-4"><div class="step"><span class="no">Sebelum</span><p class="mt-2 mb-0">Latar terang, hero navy dengan gradasi radial, huruf kapital berjarak lebar, tombol uppercase</p></div></div>
+            <div class="col-md-4"><div class="step key"><span class="no">Arah</span><p class="mt-2 mb-0">Netral gelap, satu aksen emas, kode kursi bergaya keycap, hanya peta dan 3D yang kaya warna</p></div></div>
+            <div class="col-md-4"><div class="step"><span class="no">Sesudah</span><p class="mt-2 mb-0">Teks kalimat biasa, jarak 4px, tanpa emoji dan glow, tiket tampil seperti kertas</p></div></div>
+        </div>
+    </section>
+
+    <!-- Slide 3: alur pengguna -->
+    <section class="slide">
+        <span class="kicker">Alur pengguna</span>
+        <h2 class="h2 mt-2 mb-5">Dari memilih laga sampai e-tiket</h2>
+        <div class="user">
+            <div class="node"><i>01</i>Pilih laga<span>Hero + jadwal</span></div>
+            <div class="arrow">→</div>
+            <div class="node moment"><i>02</i>Pilih sektor<span>Peta SVG</span></div>
+            <div class="arrow">→</div>
+            <div class="node"><i>03</i>Pilih kursi<span>Baris dan denah</span></div>
+            <div class="arrow">→</div>
+            <div class="node moment"><i>04</i>Lihat 3D<span>Waktu dan cuaca</span></div>
+            <div class="arrow">→</div>
+            <div class="node"><i>05</i>Checkout<span>Dialog bayar</span></div>
+            <div class="arrow">→</div>
+            <div class="node"><i>06</i>E-tiket<span>Kode dan barcode</span></div>
+        </div>
+        <p class="mt-4 small" style="color: var(--text2)">Garis emas menandai dua momen visual utama</p>
+    </section>
+
+</div>
+</body>
+</html>
