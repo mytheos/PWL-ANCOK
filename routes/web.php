@@ -39,6 +39,7 @@ Route::middleware(['auth', 'role:gate_officer'])
         Route::get('/checkin', [GateCheckinController::class, 'index'])->name('index');
     });
 
+        Route::post('/checkin', [GateCheckinController::class, 'verify'])->name('verify');
 Route::middleware(['auth', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
