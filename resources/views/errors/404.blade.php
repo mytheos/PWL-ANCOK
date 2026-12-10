@@ -10,7 +10,11 @@
         <p class="small at-text-2 mb-4">
             Tautan yang kamu buka tidak tersedia atau kode pemesanan tidak terdaftar.
         </p>
-        <a href="{{ route('ticketing.index') }}" class="btn btn-accent">Kembali ke peta stadion</a>
+        @if(auth()->user()?->isAdmin())
+            <a href="{{ route('admin.dashboard') }}" class="btn btn-accent">Kembali ke Dasbor Admin</a>
+        @else
+            <a href="{{ route('ticketing.index') }}" class="btn btn-accent">Kembali ke peta stadion</a>
+        @endif
     </div>
 </div>
 @endsection

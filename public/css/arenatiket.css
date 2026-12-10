@@ -149,9 +149,26 @@ h1, h2, h3, h4 {
 }
 
 .at-nav .nav-link:hover,
-.at-nav .nav-link:focus-visible {
+.at-nav .nav-link:focus-visible,
+.at-nav .nav-link.active {
     color: var(--at-text);
     background: var(--at-raised);
+}
+
+.at-nav .nav-link.active {
+    font-weight: 600;
+}
+
+.at-admin-page {
+    scrollbar-gutter: stable;
+}
+
+.at-admin-container {
+    width: min(100%, 1120px);
+}
+
+.at-admin-page .at-nav .nav-link {
+    font-weight: 600;
 }
 
 .at-brand {

@@ -17,7 +17,9 @@
             @else
                 <a href="{{ route('login') }}" class="btn btn-accent">Masuk akun</a>
             @endauth
-            <a href="{{ route('ticketing.index') }}" class="btn btn-quiet">Lihat peta stadion</a>
+            @unless(auth()->user()?->isAdmin())
+                <a href="{{ route('ticketing.index') }}" class="btn btn-quiet">Lihat peta stadion</a>
+            @endunless
         </div>
     </div>
 </div>
