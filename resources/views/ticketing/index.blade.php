@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', $state['activeMatch']['home_team'].' vs '.$state['activeMatch']['away_team'].' — ArenaTiket')
-@section('description', 'Pilih sektor di peta stadion, lihat pandangan 3D dari kursimu pada siang, sore, atau malam, lalu pesan tiket '.$state['activeMatch']['home_team'].' vs '.$state['activeMatch']['away_team'].'.')
+@section('description', $previewOnly ? 'Pratinjau peta stadion dan pandangan 3D dari kursi.' : 'Pilih sektor di peta stadion, lihat pandangan 3D dari kursimu pada siang, sore, atau malam, lalu pesan tiket '.$state['activeMatch']['home_team'].' vs '.$state['activeMatch']['away_team'].'.')
 @section('bookings_count', (string) count($state['recentBookings']))
 
 @section('content')
@@ -15,10 +15,10 @@
 @endphp
 
 {{-- Seluruh state halaman dikirim ke JS lewat data-state; JS membacanya di arenatiket.js --}}
-<div id="stadium-app" data-state='@json($state)' data-booking-url="{{ route('bookings.store') }}">
+<div id="stadium-app" data-state='@json($state)' @unless($previewOnly) data-booking-url="{{ route('bookings.store') }}" @endunless>
     @include('ticketing.partials.hero')
 
-    <section id="seksi-peta" class="container pb-5">
+    <section id="seksi-peta" @class(['container pb-5', 'at-admin-container' => $previewOnly])>
         <div class="row g-4 align-items-start">
             {{-- Kiri: panggung 3D; menempel saat halaman digulir di layar lebar. Di ponsel tampil paling atas --}}
             <div class="col-lg-7 at-stage">
@@ -39,7 +39,9 @@
     <p id="at-live" class="visually-hidden" aria-live="polite"></p>
 </div>
 
-@include('ticketing.partials.checkout')
+@unless($previewOnly)
+    @include('ticketing.partials.checkout')
+@endunless
 @endsection
 
 @push('scripts')

@@ -12,7 +12,6 @@ use App\Support\StadiumCatalogData;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -31,12 +30,8 @@ class StadiumTicketingService
         }
 
         try {
-            $ready = Schema::hasTable('matches')
-                && Schema::hasTable('stadium_sectors')
-                && Schema::hasTable('match_sector_prices')
-                && Schema::hasTable('bookings')
-                && Schema::hasTable('booked_seats')
-                && StadiumMatch::query()->exists();
+            $ready = StadiumMatch::query()->exists()
+                && StadiumSector::query()->exists();
 
             $this->databaseAvailable = $ready;
         } catch (Throwable) {
@@ -84,21 +79,28 @@ class StadiumTicketingService
      *     storageMode: string,
      * }
      */
-    public function getTicketingState(?string $matchSlug = null): array
+    public function getTicketingState(?string $matchSlug = null, bool $previewOnly = false): array
     {
         if ($this->isDatabaseReady()) {
-            $this->expireStaleBookings();
+            if (! $previewOnly) {
+                $this->expireStaleBookings();
+            }
 
             $matches = StadiumMatch::query()
+                ->when(! $previewOnly, fn ($query) => $query->whereIn('status', ['upcoming', 'ongoing']))
                 ->orderByDesc('is_featured')
                 ->orderBy('kickoff_at')
                 ->get();
 
+            if ($matches->isEmpty()) {
+                $matches = StadiumMatch::query()
+                    ->orderByDesc('is_featured')
+                    ->orderBy('kickoff_at')
+                    ->get();
+            }
+
             $activeModel = $matches->firstWhere('slug', $matchSlug) ?? $matches->firstOrFail();
-            $activeModel->load([
-                'sectorPrices.sector',
-                'activeBookedSeats.sector',
-            ]);
+            $activeModel->load('sectorPrices.sector');
 
             $priceBySectorId = $activeModel->sectorPrices
                 ->keyBy('sector_id');
@@ -115,10 +117,19 @@ class StadiumTicketingService
                 ->all();
 
             $occupiedSeats = [];
-            foreach (StadiumCatalogData::initialOccupiedSeats($activeModel->id) as $seat) {
-                $occupiedSeats[$this->seatKey($seat['sector_code'], $seat['row_number'], $seat['seat_number'])] = true;
+            if ($previewOnly) {
+                $bookedSeats = $activeModel->bookedSeats()
+                    ->whereHas('booking', static fn ($query) => $query->where('status', 'paid'))
+                    ->with('sector:id,code')
+                    ->get(['sector_id', 'row_label', 'seat_number']);
+            } else {
+                $activeModel->load('activeBookedSeats.sector');
+                $bookedSeats = $activeModel->activeBookedSeats;
+                foreach (StadiumCatalogData::initialOccupiedSeats($activeModel->id) as $seat) {
+                    $occupiedSeats[$this->seatKey($seat['sector_code'], $seat['row_number'], $seat['seat_number'])] = true;
+                }
             }
-            foreach ($activeModel->activeBookedSeats as $bookedSeat) {
+            foreach ($bookedSeats as $bookedSeat) {
                 if ($bookedSeat->sector === null) {
                     continue;
                 }
@@ -134,7 +145,7 @@ class StadiumTicketingService
                 'activeMatch' => $this->formatMatch($activeModel),
                 'sectors' => $sectors,
                 'occupiedSeats' => $occupiedSeats,
-                'recentBookings' => $this->getRecentBookings(),
+                'recentBookings' => $previewOnly ? [] : $this->getRecentBookings(),
                 'storageMode' => 'database',
             ];
         }
@@ -143,6 +154,17 @@ class StadiumTicketingService
         $activeMatch = collect($matches)->firstWhere('slug', $matchSlug) ?? $matches[0];
         $sectors = StadiumCatalogData::sectorsForMatch((int) $activeMatch['id']);
 
+        if ($previewOnly) {
+            return [
+                'matches' => $matches,
+                'activeMatch' => $activeMatch,
+                'sectors' => $sectors,
+                'occupiedSeats' => [],
+                'recentBookings' => [],
+                'storageMode' => 'session',
+            ];
+        }
+
         $occupiedSeats = [];
         foreach (StadiumCatalogData::initialOccupiedSeats((int) $activeMatch['id']) as $seat) {
             $occupiedSeats[$this->seatKey($seat['sector_code'], $seat['row_number'], $seat['seat_number'])] = true;
@@ -150,6 +172,14 @@ class StadiumTicketingService
 
         foreach ($this->getSessionBookings() as $booking) {
             if ((int) ($booking['match']['id'] ?? 0) !== (int) $activeMatch['id']) {
+                continue;
+            }
+
+            if (in_array($booking['status'] ?? 'paid', ['expired', 'cancelled'], true)) {
+                continue;
+            }
+
+            if (($booking['status'] ?? 'paid') === 'pending' && isset($booking['expires_at']) && now()->greaterThanOrEqualTo($booking['expires_at'])) {
                 continue;
             }
 
@@ -188,7 +218,7 @@ class StadiumTicketingService
      * }  $payload
      * @return array<string, mixed>
      */
-    public function createBooking(array $payload, string $initialStatus = 'paid'): array
+    public function createBooking(array $payload, string $initialStatus = 'pending'): array
     {
         $state = $this->getTicketingState($payload['match_slug']);
         $match = $state['activeMatch'];
@@ -196,6 +226,12 @@ class StadiumTicketingService
         if ($match['slug'] !== $payload['match_slug']) {
             throw ValidationException::withMessages([
                 'match_slug' => 'Pertandingan yang dipilih tidak ditemukan.',
+            ]);
+        }
+
+        if (in_array($match['status'] ?? 'upcoming', ['finished', 'cancelled'], true)) {
+            throw ValidationException::withMessages([
+                'match_slug' => 'Pertandingan ini tidak lagi membuka pemesanan tiket.',
             ]);
         }
 
@@ -333,8 +369,10 @@ class StadiumTicketingService
 
         $unitPrice = (int) $sector['price'];
         $totalPrice = ($unitPrice * $ticketCount) + self::SERVICE_FEE;
+        $expiresAt = now()->addMinutes(15);
 
         $booking = [
+            'user_id' => auth()->id(),
             'booking_code' => $bookingCode,
             'buyer_name' => $payload['buyer_name'],
             'buyer_email' => $payload['buyer_email'],
@@ -346,6 +384,12 @@ class StadiumTicketingService
             'total_amount' => $totalPrice,
             'total_price' => $totalPrice,
             'status' => $initialStatus,
+            'expires_at' => $expiresAt->toIso8601String(),
+            'expires_at_label' => $expiresAt->format('d M Y · H:i').' WIB',
+            'paid_at' => $initialStatus === 'paid' ? now()->toIso8601String() : null,
+            'paid_at_label' => $initialStatus === 'paid' ? now()->format('d M Y · H:i').' WIB' : null,
+            'checked_in_at' => null,
+            'checked_in_at_label' => null,
             'created_at_label' => now()->format('d M Y · H:i').' WIB',
             'match' => $match,
             'sector' => $sector,
@@ -367,6 +411,145 @@ class StadiumTicketingService
     }
 
     /**
+     * Mengonfirmasi pembayaran simulasi untuk pemesanan yang masih menunggu pembayaran.
+     *
+     * @return array<string, mixed>
+     */
+    public function confirmPayment(string $bookingCode, int $userId, ?string $paymentMethod = null): array
+    {
+        $normalized = strtoupper(trim($bookingCode));
+
+        if ($this->isDatabaseReady()) {
+            $this->expireStaleBookings();
+
+            $bookingModel = DB::transaction(function () use ($normalized, $userId, $paymentMethod): Booking {
+                $booking = Booking::query()
+                    ->with(['user', 'match', 'seats.sector'])
+                    ->where('booking_code', $normalized)
+                    ->lockForUpdate()
+                    ->first();
+
+                abort_if($booking === null, 404);
+                abort_if((int) $booking->user_id !== $userId, 403, 'Anda tidak memiliki izin untuk membayar pemesanan ini.');
+
+                if ($booking->status === 'paid') {
+                    return $booking;
+                }
+
+                if ($booking->status === 'expired') {
+                    throw ValidationException::withMessages([
+                        'booking_code' => 'Batas waktu pembayaran 15 menit telah habis dan kursi sudah dilepaskan.',
+                    ]);
+                }
+
+                if ($booking->status !== 'pending') {
+                    throw ValidationException::withMessages([
+                        'booking_code' => 'Pemesanan ini tidak dalam status menunggu pembayaran.',
+                    ]);
+                }
+
+                $booking->update([
+                    'status' => 'paid',
+                    'paid_at' => now(),
+                    'payment_method' => $paymentMethod ?: $booking->payment_method,
+                ]);
+
+                return $booking->fresh(['user', 'match', 'seats.sector']);
+            });
+
+            $formatted = $this->formatDatabaseBooking($bookingModel);
+            $this->rememberSessionBooking($formatted);
+
+            return $formatted;
+        }
+
+        $bookings = $this->getSessionBookings();
+        $found = collect($bookings)->firstWhere('booking_code', $normalized);
+        abort_if($found === null, 404);
+        abort_if((int) ($found['user_id'] ?? 0) !== $userId, 403, 'Anda tidak memiliki izin untuk membayar pemesanan ini.');
+
+        if (($found['status'] ?? 'paid') === 'paid') {
+            return $found;
+        }
+
+        if (($found['status'] ?? 'pending') === 'pending' && isset($found['expires_at']) && now()->greaterThanOrEqualTo($found['expires_at'])) {
+            $found['status'] = 'expired';
+            $this->rememberSessionBooking($found);
+
+            throw ValidationException::withMessages([
+                'booking_code' => 'Batas waktu pembayaran 15 menit telah habis dan kursi sudah dilepaskan.',
+            ]);
+        }
+
+        $found['status'] = 'paid';
+        $found['paid_at'] = now()->toIso8601String();
+        $found['paid_at_label'] = now()->format('d M Y · H:i').' WIB';
+        if ($paymentMethod !== null && $paymentMethod !== '') {
+            $found['payment_method'] = $paymentMethod;
+        }
+
+        $this->rememberSessionBooking($found);
+
+        return $found;
+    }
+
+    /**
+     * Membatalkan pemesanan berstatus menunggu bayar dan langsung melepaskan kuncian kursi.
+     *
+     * @return array<string, mixed>
+     */
+    public function cancelPendingBooking(string $bookingCode, int $userId): array
+    {
+        $normalized = strtoupper(trim($bookingCode));
+
+        if ($this->isDatabaseReady()) {
+            $bookingModel = DB::transaction(function () use ($normalized, $userId): Booking {
+                $booking = Booking::query()
+                    ->with(['user', 'match', 'seats.sector'])
+                    ->where('booking_code', $normalized)
+                    ->lockForUpdate()
+                    ->first();
+
+                abort_if($booking === null, 404);
+                abort_if((int) $booking->user_id !== $userId, 403, 'Anda tidak memiliki izin untuk membatalkan pemesanan ini.');
+
+                if ($booking->status !== 'pending') {
+                    throw ValidationException::withMessages([
+                        'booking_code' => 'Hanya pemesanan yang masih menunggu pembayaran yang dapat dibatalkan.',
+                    ]);
+                }
+
+                $booking->update(['status' => 'cancelled']);
+                BookedSeat::query()
+                    ->where('booking_id', $booking->id)
+                    ->update(['is_active' => null]);
+
+                return $booking->fresh(['user', 'match', 'seats.sector']);
+            });
+
+            $formatted = $this->formatDatabaseBooking($bookingModel);
+            $this->rememberSessionBooking($formatted);
+
+            return $formatted;
+        }
+
+        $found = collect($this->getSessionBookings())->firstWhere('booking_code', $normalized);
+        abort_if($found === null, 404);
+        abort_if((int) ($found['user_id'] ?? 0) !== $userId, 403, 'Anda tidak memiliki izin untuk membatalkan pemesanan ini.');
+
+        if (($found['status'] ?? 'pending') !== 'pending') {
+            throw ValidationException::withMessages([
+                'booking_code' => 'Hanya pemesanan yang masih menunggu pembayaran yang dapat dibatalkan.',
+            ]);
+        }
+
+        $found['status'] = 'cancelled';
+        $this->rememberSessionBooking($found);
+
+        return $found;
+    }
+
+    /**
      * Mencari satu tiket berdasarkan kode, dari basis data lebih dulu lalu dari sesi.
      *
      * @return array<string, mixed>|null
@@ -376,6 +559,8 @@ class StadiumTicketingService
         $normalized = strtoupper(trim($bookingCode));
 
         if ($this->isDatabaseReady()) {
+            $this->expireStaleBookings();
+
             $booking = Booking::query()
                 ->with(['user', 'match', 'seats.sector'])
                 ->where('booking_code', $normalized)
@@ -397,16 +582,17 @@ class StadiumTicketingService
      */
     public function getRecentBookings(): array
     {
+        $userId = auth()->id();
+        if ($userId === null) {
+            return [];
+        }
+
         if ($this->isDatabaseReady()) {
-            $sessionCodes = collect($this->getSessionBookings())->pluck('booking_code')->all();
+            $this->expireStaleBookings();
 
             $bookings = Booking::query()
                 ->with(['user', 'match', 'seats.sector'])
-                ->when(
-                    $sessionCodes !== [],
-                    static fn ($query) => $query->whereIn('booking_code', $sessionCodes),
-                    static fn ($query) => $query->latest()->limit(6),
-                )
+                ->where('user_id', $userId)
                 ->latest()
                 ->limit(10)
                 ->get();
@@ -414,7 +600,10 @@ class StadiumTicketingService
             return $bookings->map(fn (Booking $booking): array => $this->formatDatabaseBooking($booking))->values()->all();
         }
 
-        return $this->getSessionBookings();
+        return collect($this->getSessionBookings())
+            ->filter(static fn (array $item): bool => (int) ($item['user_id'] ?? 0) === (int) $userId)
+            ->values()
+            ->all();
     }
 
     /** Membuat kunci unik kursi dengan format sektor-baris-kursi untuk pencarian cepat kursi terjual. */
@@ -514,6 +703,7 @@ class StadiumTicketingService
         $unitPrice = $firstSeat?->price ?? 0;
 
         return [
+            'user_id' => $booking->user_id,
             'booking_code' => $booking->booking_code,
             'buyer_name' => $booking->user?->name ?? 'Penonton',
             'buyer_email' => $booking->user?->email ?? '-',
@@ -525,7 +715,13 @@ class StadiumTicketingService
             'total_amount' => $booking->total_amount,
             'total_price' => $booking->total_amount,
             'status' => $booking->status,
-            'created_at_label' => $booking->created_at?->format('d M Y · H:i').' WIB',
+            'expires_at' => $booking->expires_at?->toIso8601String(),
+            'expires_at_label' => $booking->expires_at !== null ? $booking->expires_at->format('d M Y · H:i').' WIB' : null,
+            'paid_at' => $booking->paid_at?->toIso8601String(),
+            'paid_at_label' => $booking->paid_at !== null ? $booking->paid_at->format('d M Y · H:i').' WIB' : null,
+            'checked_in_at' => $booking->checked_in_at?->toIso8601String(),
+            'checked_in_at_label' => $booking->checked_in_at !== null ? $booking->checked_in_at->format('d M Y · H:i').' WIB' : null,
+            'created_at_label' => $booking->created_at !== null ? $booking->created_at->format('d M Y · H:i').' WIB' : null,
             'match' => $this->formatMatch($booking->match),
             'sector' => $sectorModel !== null
                 ? self::formatSector($sectorModel, $unitPrice)

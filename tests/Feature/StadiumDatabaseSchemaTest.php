@@ -37,7 +37,11 @@ class StadiumDatabaseSchemaTest extends TestCase
     {
         $this->seed(StadiumSeeder::class);
 
-        $freeSeat = $this->findFreeSeatNumber(1, '05', 19);
+        $supporter = User::query()->where('role', 'supporter')->firstOrFail();
+        $this->actingAs($supporter);
+
+        $match = StadiumMatch::query()->where('slug', 'persija-vs-persib')->firstOrFail();
+        $freeSeat = $this->findFreeSeatNumber($match->id, '05', 19);
 
         $payload = [
             'match_slug' => 'persija-vs-persib',
@@ -121,7 +125,7 @@ class StadiumDatabaseSchemaTest extends TestCase
             ]);
         } catch (UniqueConstraintViolationException $exception) {
             // Re-booking through the service runs lazy expiration (is_active -> NULL) and succeeds.
-            $response = $this->postJson(route('bookings.store'), [
+            $response = $this->actingAs($supporter)->postJson(route('bookings.store'), [
                 'match_slug' => 'persija-vs-persib',
                 'sector_code' => '05',
                 'row_number' => 19,

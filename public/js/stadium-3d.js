@@ -149,6 +149,15 @@ function createArrayBucket() {
     return { positions: [], normals: [], colors: [], uvs: [], aos: [] };
 }
 
+/** Mengosongkan kembali isi bucket agar dapat dipakai ulang tanpa alokasi larik baru. */
+function resetArrayBucket(bucket) {
+    bucket.positions.length = 0;
+    bucket.normals.length = 0;
+    bucket.colors.length = 0;
+    bucket.uvs.length = 0;
+    bucket.aos.length = 0;
+}
+
 /** Menambahkan satu segi empat (dua segitiga) ke wadah vertex. */
 function pushQuad(
     arrays,
@@ -581,7 +590,7 @@ function createSkyTextureCanvas() {
 
 /** Menggambar tekstur lapangan, garis, dan warna kedua tim pada canvas 2D. */
 function createPitchTextureCanvas(homeColor, awayColor) {
-    const size = 2048;
+    const size = 1024;
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
@@ -590,8 +599,8 @@ function createPitchTextureCanvas(homeColor, awayColor) {
     ctx.fillStyle = '#4c8e35';
     ctx.fillRect(0, 0, size, size);
 
-    const padX = 148;
-    const padY = 108;
+    const padX = 74;
+    const padY = 54;
     const fieldW = size - padX * 2;
     const fieldH = size - padY * 2;
 
@@ -602,16 +611,16 @@ function createPitchTextureCanvas(homeColor, awayColor) {
         ctx.fillRect(padX, padY + i * stripeH, fieldW, stripeH + 1);
     }
 
-    for (let i = 0; i < 4500; i++) {
+    for (let i = 0; i < 1800; i++) {
         const rx = padX + ((i * 7919) % fieldW);
         const ry = padY + ((i * 104729) % fieldH);
         ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(22,68,14,0.045)';
-        ctx.fillRect(rx, ry, 3, 4);
+        ctx.fillRect(rx, ry, 2, 2);
     }
 
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
     ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
-    ctx.lineWidth = 8.5;
+    ctx.lineWidth = 4.25;
 
     ctx.strokeRect(padX, padY, fieldW, fieldH);
 
@@ -628,7 +637,7 @@ function createPitchTextureCanvas(homeColor, awayColor) {
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(midX, midY, 10, 0, Math.PI * 2);
+    ctx.arc(midX, midY, 5, 0, Math.PI * 2);
     ctx.fill();
 
     const boxW = fieldW * 0.59;
@@ -640,7 +649,7 @@ function createPitchTextureCanvas(homeColor, awayColor) {
     ctx.strokeRect(midX - boxW / 2, padY, boxW, boxH);
     ctx.strokeRect(midX - goalBoxW / 2, padY, goalBoxW, goalBoxH);
     ctx.beginPath();
-    ctx.arc(midX, padY + penSpotDist, 8, 0, Math.PI * 2);
+    ctx.arc(midX, padY + penSpotDist, 4, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
     ctx.arc(midX, padY + penSpotDist, circleR, 0.2 * Math.PI, 0.8 * Math.PI);
@@ -649,13 +658,13 @@ function createPitchTextureCanvas(homeColor, awayColor) {
     ctx.strokeRect(midX - boxW / 2, padY + fieldH - boxH, boxW, boxH);
     ctx.strokeRect(midX - goalBoxW / 2, padY + fieldH - goalBoxH, goalBoxW, goalBoxH);
     ctx.beginPath();
-    ctx.arc(midX, padY + fieldH - penSpotDist, 8, 0, Math.PI * 2);
+    ctx.arc(midX, padY + fieldH - penSpotDist, 4, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
     ctx.arc(midX, padY + fieldH - penSpotDist, circleR, 1.2 * Math.PI, 1.8 * Math.PI);
     ctx.stroke();
 
-    const cornerR = 30;
+    const cornerR = 15;
     ctx.beginPath();
     ctx.arc(padX, padY, cornerR, 0, 0.5 * Math.PI);
     ctx.stroke();
@@ -670,9 +679,9 @@ function createPitchTextureCanvas(homeColor, awayColor) {
     ctx.stroke();
 
     ctx.fillStyle = homeColor || '#d92d20';
-    ctx.fillRect(padX, padY - 26, fieldW, 10);
+    ctx.fillRect(padX, padY - 13, fieldW, 5);
     ctx.fillStyle = awayColor || '#1d4ed8';
-    ctx.fillRect(padX, padY + fieldH + 16, fieldW, 10);
+    ctx.fillRect(padX, padY + fieldH + 8, fieldW, 5);
 
     return canvas;
 }
@@ -790,12 +799,11 @@ function tierSeatColor(isUpperTier, isHighlightedSector) {
     return [0.71, 0.21, 0.19];
 }
 
-/** Membangun seluruh geometri statis stadion: tribun, kursi, penonton, atap, dan sektor yang disorot. */
-function buildStadiumGeometry(sectors, highlightSectorCode, activeSeatCoord, cameraMode, homeRgb, awayRgb) {
+/** Membangun seluruh geometri statis stadion yang tidak pernah berubah saat kursi atau sektor berpindah. */
+function buildStaticStadiumGeometry(sectors) {
     const world = createArrayBucket();
     const sky = createArrayBucket();
     const pitch = createArrayBucket();
-    const seats = createArrayBucket();
     const leds = createArrayBucket();
     const jumbotron = createArrayBucket();
 
@@ -830,7 +838,6 @@ function buildStadiumGeometry(sectors, highlightSectorCode, activeSeatCoord, cam
     // 2. Pitch plane
     const pw = 40;
     const pl = 58.5;
-    /** Menambahkan satu segi empat (dua segitiga) ke wadah vertex. */
     pushQuad(
         pitch,
         [-pw, 0, -pl],
@@ -951,45 +958,18 @@ function buildStadiumGeometry(sectors, highlightSectorCode, activeSeatCoord, cam
         pushQuad(leds, b0, b1, t1, t0, [1, 1, 1], [u0, 1], [u1, 1], [u1, 0], [u0, 0]);
     }
 
-    // 6. Nearby sectors get smooth 3D curved seats; all sectors get lively spectators
-    const activeIndex = sectors.findIndex((s) => s.code === activeSeatCoord?.sectorCode);
-    const totalSectors = sectors.length;
-    const isNearCameraSector = (idx) => {
-        if (cameraMode !== 'seat' || activeIndex < 0) {
-            return false;
-        }
-        const diff = Math.abs(idx - activeIndex);
-        return diff <= 1 || diff >= totalSectors - 1;
-    };
+    // 6. Static Structural Geometry Across All 12 Sectors
+    const riserColor = [0.24, 0.27, 0.31];
+    const stairColor = [0.42, 0.45, 0.50];
+    const subSteps = 8;
 
-    const shirtPalette = [
-        homeRgb,
-        awayRgb,
-        [0.95, 0.95, 0.97],
-        [0.92, 0.72, 0.24],
-        [0.86, 0.26, 0.22],
-        [0.24, 0.44, 0.80],
-    ];
-    const skinPalette = [
-        [0.92, 0.75, 0.62],
-        [0.82, 0.62, 0.48],
-        [0.65, 0.46, 0.35],
-    ];
-
-    // 7. Multi-Tier Stadium Bowl with Overhanging 2nd Tier, Curved Seats, Handrails & Crowd
-    for (let sIdx = 0; sIdx < totalSectors; sIdx++) {
+    for (let sIdx = 0; sIdx < sectors.length; sIdx++) {
         const sector = sectors[sIdx];
-        const isHighlighted = sector.code === highlightSectorCode;
-        const nearCamera = isNearCameraSector(sIdx);
-
         const aStart = Number(sector.angle_start) + 0.65;
         const aEnd = Number(sector.angle_end) - 0.65;
         const totalRows = Math.max(1, Number(sector.rows_count) || 20);
         const lowerRows = Math.ceil(totalRows * 0.5);
-
-        const riserColor = [0.24, 0.27, 0.31];
-        const concreteStep = [0.30, 0.33, 0.38];
-        const stairColor = [0.42, 0.45, 0.50];
+        const stepAngle = (aEnd - aStart) / subSteps;
 
         const w0 = stadiumContourPoint(aStart, 1.4, 0);
         const w1 = stadiumContourPoint(aEnd, 1.4, 0);
@@ -997,9 +977,6 @@ function buildStadiumGeometry(sectors, highlightSectorCode, activeSeatCoord, cam
         const wt1 = stadiumContourPoint(aEnd, 1.4, 2.1);
         pushQuad(world, w0, w1, wt1, wt0, [0.20, 0.22, 0.26], [0, 0], [1, 0], [1, 1], [0, 1], [0.76, 0.76, 0.96, 0.96]);
         pushHandrailSegment(world, wt0, wt1, 0.92);
-
-        const subSteps = 8;
-        const stepAngle = (aEnd - aStart) / subSteps;
 
         const lowerEndD = 2.0 + lowerRows * 1.15;
         const lowerEndY = 2.1 + lowerRows * 0.65;
@@ -1022,16 +999,8 @@ function buildStadiumGeometry(sectors, highlightSectorCode, activeSeatCoord, cam
                 yBase = upperStartY + upperIdx * 0.72;
                 yTop = yBase + 0.72;
             }
-            const d1 = d0 + 1.14;
 
             const rowAo = !isUpper && r > lowerRows - 2 ? 0.78 : isUpper ? lerp(0.98, 0.80, (r - lowerRows) / Math.max(1, totalRows - lowerRows)) : 0.98;
-            const baseSeatCol = tierSeatColor(isUpper, isHighlighted);
-            const rowShade = r % 2 === 0 ? 1.0 : 0.93;
-            const seatCol = [
-                clamp(baseSeatCol[0] * rowShade, 0, 1),
-                clamp(baseSeatCol[1] * rowShade, 0, 1),
-                clamp(baseSeatCol[2] * rowShade, 0, 1),
-            ];
 
             for (let s = 0; s < subSteps; s++) {
                 const sa0 = aStart + s * stepAngle;
@@ -1042,77 +1011,9 @@ function buildStadiumGeometry(sectors, highlightSectorCode, activeSeatCoord, cam
                 const rt0 = stadiumContourPoint(sa0, d0, yTop);
                 const rt1 = stadiumContourPoint(sa1, d0, yTop);
                 pushQuad(world, rb0, rb1, rt1, rt0, riserColor, [0, 0], [1, 0], [1, 1], [0, 1], [rowAo * 0.82, rowAo * 0.82, rowAo, rowAo]);
-
-                const st0 = stadiumContourPoint(sa0, d0, yTop);
-                const st1 = stadiumContourPoint(sa1, d0, yTop);
-                const sb0 = stadiumContourPoint(sa0, d1, yTop);
-                const sb1 = stadiumContourPoint(sa1, d1, yTop);
-
-                if (nearCamera) {
-                    pushQuad(world, st0, st1, sb1, sb0, concreteStep, [0, 0], [1, 0], [1, 1], [0, 1], [rowAo, rowAo, rowAo * 0.92, rowAo * 0.92]);
-                } else {
-                    const u0 = (s / subSteps) * 2.2;
-                    const u1 = ((s + 1) / subSteps) * 2.2;
-                    const v0 = (r - 1) * 0.125;
-                    const v1 = r * 0.125;
-                    pushQuad(seats, st0, st1, sb1, sb0, seatCol, [u0, v0], [u1, v0], [u1, v1], [u0, v1], [rowAo, rowAo, rowAo * 0.92, rowAo * 0.92]);
-                }
-            }
-
-            const seatsPerRow = Math.max(1, Number(sector.seats_per_row) || 30);
-            const span = Number(sector.angle_end) - Number(sector.angle_start);
-
-            if (nearCamera) {
-                for (let seatNum = 1; seatNum <= seatsPerRow; seatNum++) {
-                    const isCameraSeat =
-                        activeSeatCoord &&
-                        activeSeatCoord.sectorCode === sector.code &&
-                        activeSeatCoord.rowNumber === r &&
-                        activeSeatCoord.seatNumber === seatNum;
-                    if (isCameraSeat) {
-                        continue;
-                    }
-                    const seatFrac = (seatNum - 0.5) / seatsPerRow;
-                    const sAngle = Number(sector.angle_start) + span * seatFrac;
-                    const sp = stadiumContourPoint(sAngle, d0 + 0.54, yTop);
-                    pushCurvedSeat(world, sp, seatCol);
-
-                    // Add seated fans on ~45% of nearby seats (keeping +-3 seats beside user open so view stays unobstructed)
-                    const distFromUser =
-                        activeSeatCoord && activeSeatCoord.sectorCode === sector.code
-                            ? Math.abs(activeSeatCoord.rowNumber - r) + Math.abs(activeSeatCoord.seatNumber - seatNum)
-                            : 99;
-                    const fanHash = (sIdx * 31 + r * 17 + seatNum * 13) % 11;
-                    if (distFromUser > 3 && fanHash < 5) {
-                        pushSmoothSpectator(
-                            world,
-                            sp,
-                            shirtPalette[(sIdx + r + seatNum) % shirtPalette.length],
-                            skinPalette[(r + seatNum) % skinPalette.length],
-                        );
-                    }
-                }
-            } else {
-                // Lively crowd density across opposite stands so stadium feels packed and vibrant
-                for (let seatNum = 1; seatNum <= seatsPerRow; seatNum += 2) {
-                    const fanHash = (sIdx * 29 + r * 19 + seatNum * 7) % 5;
-                    if (fanHash > 2) {
-                        continue;
-                    }
-                    const seatFrac = (seatNum - 0.5) / seatsPerRow;
-                    const sAngle = Number(sector.angle_start) + span * seatFrac;
-                    const sp = stadiumContourPoint(sAngle, d0 + 0.54, yTop);
-                    pushSmoothSpectator(
-                        world,
-                        sp,
-                        shirtPalette[(sIdx + seatNum + r) % shirtPalette.length],
-                        skinPalette[(seatNum + r) % skinPalette.length],
-                    );
-                }
             }
         }
 
-        // Overhanging 2nd Tier Balcony Fascia, Dark Soffit & VIP Skybox Windows
         const rBal0 = stadiumContourPoint(aStart, upperStartD, upperStartY);
         const rBal1 = stadiumContourPoint(aEnd, upperStartD, upperStartY);
         pushHandrailSegment(world, rBal0, rBal1, 0.92);
@@ -1121,7 +1022,6 @@ function buildStadiumGeometry(sectors, highlightSectorCode, activeSeatCoord, cam
             const sa0 = aStart + s * stepAngle;
             const sa1 = sa0 + stepAngle;
 
-            // Recessed VIP glass skybox wall behind lower tier
             const g0 = stadiumContourPoint(sa0, lowerEndD, lowerEndY);
             const g1 = stadiumContourPoint(sa1, lowerEndD, lowerEndY);
             const gt0 = stadiumContourPoint(sa0, lowerEndD, upperStartY);
@@ -1129,16 +1029,13 @@ function buildStadiumGeometry(sectors, highlightSectorCode, activeSeatCoord, cam
             const glassCol = s % 2 === 0 ? [0.22, 0.35, 0.44] : [0.14, 0.21, 0.28];
             pushQuad(world, g0, g1, gt1, gt0, glassCol, [0, 0], [1, 0], [1, 1], [0, 1], [0.68, 0.68, 0.88, 0.88]);
 
-            // Overhang soffit connecting lower back wall forward to 2nd tier lip
             const u0 = stadiumContourPoint(sa0, upperStartD, upperStartY);
             const u1 = stadiumContourPoint(sa1, upperStartD, upperStartY);
             pushQuad(world, gt0, gt1, u1, u0, [0.18, 0.20, 0.24], [0, 0], [1, 0], [1, 1], [0, 1], [0.7, 0.7, 0.9, 0.9]);
         }
 
-        // Recessed Dark Vomitory Tunnel Mouth
+        // Recessed Dark Vomitory Tunnel Mouth (at back wall of upper tier)
         const midAng = (aStart + aEnd) / 2;
-        // Dipasang di dinding belakang tingkat atas. Sebelumnya berdiri di baris ke-4 dan menutupi
-        // pandangan kursi tengah baris 13-14 (sektor 18 baris) karena kamera menatapnya dari jarak ~1 m.
         const vomD = upperStartD + (totalRows - lowerRows) * 1.15;
         const vomY = upperStartY + (totalRows - lowerRows) * 0.72;
         const vL = stadiumContourPoint(midAng - 1.4, vomD, vomY);
@@ -1180,7 +1077,7 @@ function buildStadiumGeometry(sectors, highlightSectorCode, activeSeatCoord, cam
         }
     }
 
-    // 8. Architectural Cantilevered Roof Canopy + Steel Trusses
+    // 7. Architectural Cantilevered Roof Canopy + Steel Trusses
     const roofUndersideCol = [0.76, 0.72, 0.65];
     const roofTopCol = [0.54, 0.56, 0.60];
     const roofRimCol = [0.44, 0.47, 0.52];
@@ -1217,7 +1114,7 @@ function buildStadiumGeometry(sectors, highlightSectorCode, activeSeatCoord, cam
         }
     }
 
-    // 9. Suspended Scoreboards & Roof-Mounted Floodlights
+    // 8. Suspended Scoreboards & Roof-Mounted Floodlights
     for (const [ang, faceSign] of [
         [0, 1],
         [180, -1],
@@ -1263,14 +1160,139 @@ function buildStadiumGeometry(sectors, highlightSectorCode, activeSeatCoord, cam
         pushBox(world, lp[0], lp[1], lp[2], 8.2, 2.2, 0.7, [0.98, 0.98, 1.0]);
     }
 
-    return { world, sky, pitch, seats, leds, jumbotron };
+    return { world, sky, pitch, leds, jumbotron };
+}
+
+/** Membangun dan menyimpan mesh tingkat jauh serta detail dekat untuk satu sektor. */
+function buildSectorMeshes(gl, sector, sIdx, homeRgb, awayRgb, includeNearDetail = true) {
+    const farWorld = createArrayBucket();
+    const farSeats = createArrayBucket();
+    const farSeatsHighlight = createArrayBucket();
+    const nearWorld = includeNearDetail ? createArrayBucket() : null;
+    const nearCrowd = includeNearDetail ? createArrayBucket() : null;
+
+    const shirtPalette = [
+        homeRgb,
+        awayRgb,
+        [0.95, 0.95, 0.97],
+        [0.92, 0.72, 0.24],
+        [0.86, 0.26, 0.22],
+        [0.24, 0.44, 0.80],
+    ];
+    const skinPalette = [
+        [0.92, 0.75, 0.62],
+        [0.82, 0.62, 0.48],
+        [0.65, 0.46, 0.35],
+    ];
+
+    const aStart = Number(sector.angle_start) + 0.65;
+    const aEnd = Number(sector.angle_end) - 0.65;
+    const totalRows = Math.max(1, Number(sector.rows_count) || 20);
+    const lowerRows = Math.ceil(totalRows * 0.5);
+    const subSteps = 8;
+    const stepAngle = (aEnd - aStart) / subSteps;
+    const concreteStep = [0.30, 0.33, 0.38];
+
+    const lowerEndD = 2.0 + lowerRows * 1.15;
+    const lowerEndY = 2.1 + lowerRows * 0.65;
+    const upperStartD = lowerEndD - 1.6;
+    const upperStartY = lowerEndY + 3.2;
+
+    for (let r = 1; r <= totalRows; r++) {
+        const isUpper = r > lowerRows;
+        let d0;
+        let yTop;
+
+        if (!isUpper) {
+            d0 = 2.0 + (r - 1) * 1.15;
+            yTop = 2.1 + (r - 1) * 0.65 + 0.65;
+        } else {
+            const upperIdx = r - lowerRows - 1;
+            d0 = upperStartD + upperIdx * 1.15;
+            yTop = upperStartY + upperIdx * 0.72 + 0.72;
+        }
+        const d1 = d0 + 1.14;
+        const rowAo = !isUpper && r > lowerRows - 2 ? 0.78 : isUpper ? lerp(0.98, 0.80, (r - lowerRows) / Math.max(1, totalRows - lowerRows)) : 0.98;
+        const rowShade = r % 2 === 0 ? 1.0 : 0.93;
+
+        const baseCol = tierSeatColor(isUpper, false);
+        const seatCol = [clamp(baseCol[0] * rowShade, 0, 1), clamp(baseCol[1] * rowShade, 0, 1), clamp(baseCol[2] * rowShade, 0, 1)];
+
+        const hiBase = tierSeatColor(isUpper, true);
+        const hiCol = [clamp(hiBase[0] * rowShade, 0, 1), clamp(hiBase[1] * rowShade, 0, 1), clamp(hiBase[2] * rowShade, 0, 1)];
+
+        for (let s = 0; s < subSteps; s++) {
+            const sa0 = aStart + s * stepAngle;
+            const sa1 = sa0 + stepAngle;
+            const st0 = stadiumContourPoint(sa0, d0, yTop);
+            const st1 = stadiumContourPoint(sa1, d0, yTop);
+            const sb0 = stadiumContourPoint(sa0, d1, yTop);
+            const sb1 = stadiumContourPoint(sa1, d1, yTop);
+            const u0 = (s / subSteps) * 2.2;
+            const u1 = ((s + 1) / subSteps) * 2.2;
+            const v0 = (r - 1) * 0.125;
+            const v1 = r * 0.125;
+            const ao4 = [rowAo, rowAo, rowAo * 0.92, rowAo * 0.92];
+
+            pushQuad(farSeats, st0, st1, sb1, sb0, seatCol, [u0, v0], [u1, v0], [u1, v1], [u0, v1], ao4);
+            pushQuad(farSeatsHighlight, st0, st1, sb1, sb0, hiCol, [u0, v0], [u1, v0], [u1, v1], [u0, v1], ao4);
+            if (nearWorld) {
+                pushQuad(nearWorld, st0, st1, sb1, sb0, concreteStep, [0, 0], [1, 0], [1, 1], [0, 1], ao4);
+            }
+        }
+
+        const seatsPerRow = Math.max(1, Number(sector.seats_per_row) || 30);
+        const span = Number(sector.angle_end) - Number(sector.angle_start);
+
+        for (let seatNum = 1; seatNum <= seatsPerRow; seatNum += 2) {
+            const fanHash = (sIdx * 29 + r * 19 + seatNum * 7) % 5;
+            if (fanHash <= 2) {
+                const seatFrac = (seatNum - 0.5) / seatsPerRow;
+                const sAngle = Number(sector.angle_start) + span * seatFrac;
+                const sp = stadiumContourPoint(sAngle, d0 + 0.54, yTop);
+                pushSmoothSpectator(
+                    farWorld,
+                    sp,
+                    shirtPalette[(sIdx + seatNum + r) % shirtPalette.length],
+                    skinPalette[(seatNum + r) % skinPalette.length],
+                );
+            }
+        }
+
+        if (nearWorld && nearCrowd) {
+            for (let seatNum = 1; seatNum <= seatsPerRow; seatNum++) {
+                const seatFrac = (seatNum - 0.5) / seatsPerRow;
+                const sAngle = Number(sector.angle_start) + span * seatFrac;
+                const sp = stadiumContourPoint(sAngle, d0 + 0.54, yTop);
+                pushCurvedSeat(nearWorld, sp, seatCol);
+
+                const fanHash = (sIdx * 31 + r * 17 + seatNum * 13) % 11;
+                if (fanHash < 5) {
+                    pushSmoothSpectator(
+                        nearCrowd,
+                        sp,
+                        shirtPalette[(sIdx + r + seatNum) % shirtPalette.length],
+                        skinPalette[(r + seatNum) % skinPalette.length],
+                    );
+                }
+            }
+        }
+    }
+
+    return {
+        farWorld: createMeshBuffers(gl, farWorld),
+        farSeats: createMeshBuffers(gl, farSeats),
+        farSeatsHighlight: createMeshBuffers(gl, farSeatsHighlight),
+        nearWorld: nearWorld ? createMeshBuffers(gl, nearWorld) : null,
+        nearCrowd: nearCrowd ? createMeshBuffers(gl, nearCrowd) : null,
+    };
 }
 
 /**
  * Full 22-player (11 vs 11) + Referee smooth animated match simulation!
  */
-function buildAnimatedMatchFrame(elapsedSec, homeRgb, awayRgb) {
-    const dyn = createArrayBucket();
+function buildAnimatedMatchFrame(elapsedSec, homeRgb, awayRgb, dyn = createArrayBucket()) {
+    resetArrayBucket(dyn);
     const t = elapsedSec * 0.62;
 
     // Smooth dynamic ball arc across midfield & penalty boxes
@@ -1374,8 +1396,8 @@ function buildAnimatedMatchFrame(elapsedSec, homeRgb, awayRgb) {
 /**
  * Generates falling 3D rain streaks around the stadium & viewer when weather === 'rain'.
  */
-function buildRainStreaks(elapsedSec, anchorPos) {
-    const rain = createArrayBucket();
+function buildRainStreaks(elapsedSec, anchorPos, rain = createArrayBucket()) {
+    resetArrayBucket(rain);
     const drops = 210;
     const fallSpeed = 34;
     const rainCol = [0.78, 0.88, 0.98];
@@ -1510,6 +1532,12 @@ function createProgram(gl, vsSource, fsSource) {
 /** Mengunggah data vertex satu mesh ke buffer GPU. */
 function createMeshBuffers(gl, arrays, usage = gl.STATIC_DRAW) {
     const count = arrays.positions.length / 3;
+    const posF32 = new Float32Array(arrays.positions);
+    const normF32 = new Float32Array(arrays.normals);
+    const colF32 = new Float32Array(arrays.colors);
+    const uvF32 = new Float32Array(arrays.uvs);
+    const aoF32 = new Float32Array(arrays.aos);
+
     const buffers = {
         position: gl.createBuffer(),
         normal: gl.createBuffer(),
@@ -1517,44 +1545,93 @@ function createMeshBuffers(gl, arrays, usage = gl.STATIC_DRAW) {
         uv: gl.createBuffer(),
         ao: gl.createBuffer(),
         count,
+        cap: posF32.length,
+        f32: usage === gl.DYNAMIC_DRAW ? { pos: posF32, norm: normF32, col: colF32, uv: uvF32, ao: aoF32 } : null,
     };
 
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers.position);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays.positions), usage);
+    gl.bufferData(gl.ARRAY_BUFFER, posF32, usage);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers.normal);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays.normals), usage);
+    gl.bufferData(gl.ARRAY_BUFFER, normF32, usage);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers.color);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays.colors), usage);
+    gl.bufferData(gl.ARRAY_BUFFER, colF32, usage);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers.uv);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays.uvs), usage);
+    gl.bufferData(gl.ARRAY_BUFFER, uvF32, usage);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers.ao);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays.aos), usage);
+    gl.bufferData(gl.ARRAY_BUFFER, aoF32, usage);
 
     return buffers;
 }
 
-/** Memperbarui isi buffer GPU untuk mesh yang berubah tiap bingkai (pemain, hujan). */
+/** Melepas seluruh buffer WebGL milik satu mesh untuk mencegah kebocoran memori GPU. */
+function deleteMeshBuffers(gl, buffers) {
+    if (!gl || !buffers) {
+        return;
+    }
+    gl.deleteBuffer(buffers.position);
+    gl.deleteBuffer(buffers.normal);
+    gl.deleteBuffer(buffers.color);
+    gl.deleteBuffer(buffers.uv);
+    gl.deleteBuffer(buffers.ao);
+}
+
+/** Memperbarui isi buffer GPU tanpa alokasi ulang bila kapasitas masih mencukupi. */
 function updateDynamicBuffers(gl, buffers, arrays) {
-    buffers.count = arrays.positions.length / 3;
+    const posLen = arrays.positions.length;
+    const scalarLen = arrays.aos.length;
+    const uvLen = arrays.uvs.length;
+    buffers.count = scalarLen;
+
+    if (buffers.f32 && posLen <= buffers.cap) {
+        buffers.f32.pos.set(arrays.positions);
+        buffers.f32.norm.set(arrays.normals);
+        buffers.f32.col.set(arrays.colors);
+        buffers.f32.uv.set(arrays.uvs);
+        buffers.f32.ao.set(arrays.aos);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffers.position);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, buffers.f32.pos.subarray(0, posLen));
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffers.normal);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, buffers.f32.norm.subarray(0, posLen));
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffers.color);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, buffers.f32.col.subarray(0, posLen));
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffers.uv);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, buffers.f32.uv.subarray(0, uvLen));
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffers.ao);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, buffers.f32.ao.subarray(0, scalarLen));
+        return;
+    }
+
+    const posF32 = new Float32Array(arrays.positions);
+    const normF32 = new Float32Array(arrays.normals);
+    const colF32 = new Float32Array(arrays.colors);
+    const uvF32 = new Float32Array(arrays.uvs);
+    const aoF32 = new Float32Array(arrays.aos);
+    buffers.cap = posF32.length;
+    buffers.f32 = { pos: posF32, norm: normF32, col: colF32, uv: uvF32, ao: aoF32 };
 
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers.position);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays.positions), gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, posF32, gl.DYNAMIC_DRAW);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers.normal);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays.normals), gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, normF32, gl.DYNAMIC_DRAW);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers.color);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays.colors), gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, colF32, gl.DYNAMIC_DRAW);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers.uv);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays.uvs), gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, uvF32, gl.DYNAMIC_DRAW);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers.ao);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrays.aos), gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, aoF32, gl.DYNAMIC_DRAW);
 }
 
 /** Mengunggah canvas sebagai tekstur WebGL, termasuk filter anisotropik bila tersedia. */
@@ -1620,8 +1697,14 @@ export class Stadium3DViewer {
         this.gl = null;
         this.isFallback2D = false;
         this.rafId = null;
+        this.isInViewport = true;
+        this.destroyed = false;
         this.startTime = performance.now();
         this.lastFrameTime = performance.now();
+        this.dynBucket = createArrayBucket();
+        this.rainBucket = createArrayBucket();
+        this.sectorCache = new Map();
+        this.activeSeatBase = null;
 
         this.isDragging = false;
         this.dragStartX = 0;
@@ -1656,6 +1739,7 @@ export class Stadium3DViewer {
             uniform mat4 uProjection;
             uniform mat4 uView;
             uniform vec3 uOffset;
+            uniform vec4 uHideNear;
             varying vec3 vNormal;
             varying vec3 vColor;
             varying vec2 vUv;
@@ -1663,6 +1747,10 @@ export class Stadium3DViewer {
             varying float vAo;
             void main() {
                 vec3 wp = aPosition + uOffset;
+                if (uHideNear.w > 0.0 && distance(wp.xz, uHideNear.xz) < uHideNear.w && abs(wp.y - uHideNear.y) < 3.6) {
+                    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+                    return;
+                }
                 vNormal = aNormal;
                 vColor = aColor;
                 vUv = aUv;
@@ -1782,6 +1870,7 @@ export class Stadium3DViewer {
             projection: gl.getUniformLocation(this.program, 'uProjection'),
             view: gl.getUniformLocation(this.program, 'uView'),
             offset: gl.getUniformLocation(this.program, 'uOffset'),
+            hideNear: gl.getUniformLocation(this.program, 'uHideNear'),
             texture: gl.getUniformLocation(this.program, 'uTexture'),
             renderMode: gl.getUniformLocation(this.program, 'uRenderMode'),
             time: gl.getUniformLocation(this.program, 'uTime'),
@@ -1807,12 +1896,25 @@ export class Stadium3DViewer {
         this.ledTexture = uploadTexture(gl, createLedBoardTextureCanvas(this.homeTeam, this.awayTeam, this.stadiumName), gl.REPEAT, gl.CLAMP_TO_EDGE, anisoExt);
         this.jumbotronTexture = uploadTexture(gl, createJumbotronTextureCanvas(this.homeShort, this.awayShort, this.homeColor, this.awayColor, this.stadiumName), gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE, anisoExt);
 
-        this.cloudsMesh = buildCloudsMesh(gl);
-        this.dynamicMesh = createMeshBuffers(gl, buildAnimatedMatchFrame(0, this.homeRgb, this.awayRgb), gl.DYNAMIC_DRAW);
-        this.rainMesh = createMeshBuffers(gl, buildRainStreaks(0, [0, 0, 0]), gl.DYNAMIC_DRAW);
+        const baseGeom = buildStaticStadiumGeometry(this.sectors);
+        this.worldMesh = createMeshBuffers(gl, baseGeom.world);
+        this.skyMesh = createMeshBuffers(gl, baseGeom.sky);
+        this.pitchMesh = createMeshBuffers(gl, baseGeom.pitch);
+        this.ledMesh = createMeshBuffers(gl, baseGeom.leds);
+        this.jumbotronMesh = createMeshBuffers(gl, baseGeom.jumbotron);
 
-        this.rebuildGeometry();
+        const markerBucket = createArrayBucket();
+        pushBox(markerBucket, 0, 0.7, 0, 1.7, 1.4, 1.7, [0.96, 0.74, 0.24]);
+        this.seatMarkerMesh = createMeshBuffers(gl, markerBucket);
+
+        this.cloudsMesh = buildCloudsMesh(gl);
+        this.dynamicMesh = createMeshBuffers(gl, buildAnimatedMatchFrame(0, this.homeRgb, this.awayRgb, this.dynBucket), gl.DYNAMIC_DRAW);
+        this.rainMesh = createMeshBuffers(gl, buildRainStreaks(0, [0, 0, 0], this.rainBucket), gl.DYNAMIC_DRAW);
+
+        this.ensureVisibleSectorMeshes();
+        this.updateActiveSeatBase();
         this.bindPointerEvents();
+        this.bindLifecycleObservers();
         this.updateCameraTargets(true);
         this.startLoop();
     }
@@ -1828,53 +1930,63 @@ export class Stadium3DViewer {
         this.envTarget = computeEnvironmentPreset(this.timeOfDay, this.weather);
     }
 
-    /** Membangun ulang geometri stadion setelah kursi, sektor, atau mode kamera berubah. */
-    rebuildGeometry() {
+    /** Menentukan apakah indeks sektor termasuk tiga sektor terdekat dengan kamera kursi. */
+    isNearCameraSector(sIdx) {
+        if (this.cameraMode !== 'seat' || !this.activeSector) {
+            return false;
+        }
+        const activeIndex = this.sectors.findIndex((s) => s.code === this.activeSector.code);
+        if (activeIndex < 0) {
+            return false;
+        }
+        const total = this.sectors.length;
+        const diff = Math.abs(sIdx - activeIndex);
+        return diff <= 1 || diff >= total - 1;
+    }
+
+    /** Memastikan mesh sektor yang terlihat sudah tersedia di cache GPU tanpa membangun ulang seluruh stadion. */
+    ensureVisibleSectorMeshes() {
         if (!this.gl || !this.activeSector) {
             return;
         }
-
-        const highlightCode = this.cameraMode === 'overview' ? this.activeSector.code : null;
-        const activeSeatCoord = {
-            sectorCode: this.activeSector.code,
-            rowNumber: this.rowNumber,
-            seatNumber: this.seatNumber,
-        };
-
-        const geom = buildStadiumGeometry(
-            this.sectors,
-            highlightCode,
-            activeSeatCoord,
-            this.cameraMode,
-            this.homeRgb,
-            this.awayRgb,
-        );
-
-        if (this.cameraMode === 'overview') {
-            const seatInfo = seatWorldPosition(this.activeSector, this.rowNumber, this.seatNumber);
-            const sb = seatInfo.seatBase;
-            pushBox(geom.world, sb[0], sb[1] + 0.7, sb[2], 1.7, 1.4, 1.7, [0.96, 0.74, 0.24]);
+        for (let sIdx = 0; sIdx < this.sectors.length; sIdx++) {
+            const needNear = this.isNearCameraSector(sIdx);
+            const cached = this.sectorCache.get(sIdx);
+            if (!cached) {
+                this.sectorCache.set(
+                    sIdx,
+                    buildSectorMeshes(this.gl, this.sectors[sIdx], sIdx, this.homeRgb, this.awayRgb, needNear),
+                );
+            } else if (needNear && !cached.nearWorld) {
+                const full = buildSectorMeshes(this.gl, this.sectors[sIdx], sIdx, this.homeRgb, this.awayRgb, true);
+                deleteMeshBuffers(this.gl, cached.farWorld);
+                deleteMeshBuffers(this.gl, cached.farSeats);
+                deleteMeshBuffers(this.gl, cached.farSeatsHighlight);
+                this.sectorCache.set(sIdx, full);
+            }
         }
-
-        this.worldMesh = createMeshBuffers(this.gl, geom.world);
-        this.skyMesh = createMeshBuffers(this.gl, geom.sky);
-        this.pitchMesh = createMeshBuffers(this.gl, geom.pitch);
-        this.seatsMesh = createMeshBuffers(this.gl, geom.seats);
-        this.ledMesh = createMeshBuffers(this.gl, geom.leds);
-        this.jumbotronMesh = createMeshBuffers(this.gl, geom.jumbotron);
     }
 
-    /** Mengatur kursi aktif (sektor, baris, nomor) dan memindahkan kamera ke sana. */
+    /** Memperbarui koordinat dasar kursi terpilih untuk penanda overview dan culling penonton terdekat. */
+    updateActiveSeatBase() {
+        if (!this.activeSector) {
+            this.activeSeatBase = null;
+            return;
+        }
+        this.activeSeatBase = seatWorldPosition(this.activeSector, this.rowNumber, this.seatNumber).seatBase;
+    }
+
+    /** Mengatur kursi aktif (sektor, baris, nomor) dan memindahkan kamera ke sana tanpa membangun ulang stadion. */
     setSeat({ sector, rowNumber, seatNumber, immediate = false }) {
         const sectorChanged = !this.activeSector || this.activeSector.code !== sector.code;
         this.activeSector = sector;
         this.rowNumber = Number(rowNumber);
         this.seatNumber = Number(seatNumber);
 
-        if (sectorChanged || this.cameraMode === 'seat' || this.cameraMode === 'overview' || !immediate) {
-            this.rebuildGeometry();
+        if (sectorChanged) {
+            this.ensureVisibleSectorMeshes();
         }
-
+        this.updateActiveSeatBase();
         this.updateCameraTargets(immediate);
     }
 
@@ -1883,7 +1995,7 @@ export class Stadium3DViewer {
         this.cameraMode = mode === 'overview' ? 'overview' : 'seat';
         this.targetYawOffset = 0;
         this.targetPitchOffset = 0;
-        this.rebuildGeometry();
+        this.ensureVisibleSectorMeshes();
         this.updateCameraTargets(false);
     }
 
@@ -2010,9 +2122,9 @@ export class Stadium3DViewer {
         );
     }
 
-    /** Menyesuaikan ukuran canvas dan viewport dengan ukuran kontainer. */
+    /** Menyesuaikan ukuran canvas dan viewport dengan ukuran kontainer (DPR dibatasi 1.5 agar GPU ringan). */
     resizeCanvas() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         const displayW = Math.max(1, Math.floor(this.canvas.clientWidth * dpr));
         const displayH = Math.max(1, Math.floor(this.canvas.clientHeight * dpr));
 
@@ -2118,18 +2230,19 @@ export class Stadium3DViewer {
         gl.uniformMatrix4fv(this.uniforms.projection, false, projection);
         gl.uniformMatrix4fv(this.uniforms.view, false, view);
         gl.uniform3f(this.uniforms.offset, 0, 0, 0);
+        gl.uniform4f(this.uniforms.hideNear, 0, 0, 0, 0);
         gl.uniform1f(this.uniforms.time, elapsedSec);
-        gl.uniform3fv(this.uniforms.cameraPos, new Float32Array(this.currentEye));
-        gl.uniform3fv(this.uniforms.sunDir, new Float32Array(this.envCurrent.sunDir));
-        gl.uniform3fv(this.uniforms.sunColor, new Float32Array(this.envCurrent.sunColor));
+        gl.uniform3f(this.uniforms.cameraPos, this.currentEye[0], this.currentEye[1], this.currentEye[2]);
+        gl.uniform3f(this.uniforms.sunDir, this.envCurrent.sunDir[0], this.envCurrent.sunDir[1], this.envCurrent.sunDir[2]);
+        gl.uniform3f(this.uniforms.sunColor, this.envCurrent.sunColor[0], this.envCurrent.sunColor[1], this.envCurrent.sunColor[2]);
         gl.uniform1f(this.uniforms.sunStrength, this.envCurrent.sunStrength);
-        gl.uniform3fv(this.uniforms.skyTop, new Float32Array(this.envCurrent.skyTop));
-        gl.uniform3fv(this.uniforms.skyHorizon, new Float32Array(this.envCurrent.skyHorizon));
-        gl.uniform3fv(this.uniforms.ambientTop, new Float32Array(this.envCurrent.ambientTop));
-        gl.uniform3fv(this.uniforms.ambientBot, new Float32Array(this.envCurrent.ambientBot));
-        gl.uniform3fv(this.uniforms.fogColor, new Float32Array(this.envCurrent.fogColor));
+        gl.uniform3f(this.uniforms.skyTop, this.envCurrent.skyTop[0], this.envCurrent.skyTop[1], this.envCurrent.skyTop[2]);
+        gl.uniform3f(this.uniforms.skyHorizon, this.envCurrent.skyHorizon[0], this.envCurrent.skyHorizon[1], this.envCurrent.skyHorizon[2]);
+        gl.uniform3f(this.uniforms.ambientTop, this.envCurrent.ambientTop[0], this.envCurrent.ambientTop[1], this.envCurrent.ambientTop[2]);
+        gl.uniform3f(this.uniforms.ambientBot, this.envCurrent.ambientBot[0], this.envCurrent.ambientBot[1], this.envCurrent.ambientBot[2]);
+        gl.uniform3f(this.uniforms.fogColor, this.envCurrent.fogColor[0], this.envCurrent.fogColor[1], this.envCurrent.fogColor[2]);
         gl.uniform1f(this.uniforms.fogDensity, this.envCurrent.fogDensity);
-        gl.uniform3fv(this.uniforms.cloudTint, new Float32Array(this.envCurrent.cloudTint));
+        gl.uniform3f(this.uniforms.cloudTint, this.envCurrent.cloudTint[0], this.envCurrent.cloudTint[1], this.envCurrent.cloudTint[2]);
         gl.uniform1f(this.uniforms.cloudAlpha, this.envCurrent.cloudAlpha);
         gl.uniform1f(this.uniforms.floodlight, this.envCurrent.floodlight);
         gl.uniform1f(this.uniforms.wetness, this.envCurrent.wetness);
@@ -2152,14 +2265,46 @@ export class Stadium3DViewer {
         gl.disable(gl.BLEND);
         gl.uniform3f(this.uniforms.offset, 0, 0, 0);
 
-        // 3. Stadium Bowl, Curved Seats, Overhanging Upper Tier, Handrails, Crowd & Trees
+        // 3. Static Stadium Bowl, Roof, Goals, Trees & Sector Structures
         gl.uniform1f(this.uniforms.renderMode, 0.0);
         this.bindMesh(this.worldMesh);
         gl.drawArrays(gl.TRIANGLES, 0, this.worldMesh.count);
 
-        // 4. Smooth 22-Player + Referee Animated Football Match
-        const dynArrays = buildAnimatedMatchFrame(elapsedSec, this.homeRgb, this.awayRgb);
-        updateDynamicBuffers(gl, this.dynamicMesh, dynArrays);
+        // 3b. Per-sector stands & spectators (cached on GPU)
+        for (let sIdx = 0; sIdx < this.sectors.length; sIdx++) {
+            const cached = this.sectorCache.get(sIdx);
+            if (!cached) {
+                continue;
+            }
+            const isNear = this.isNearCameraSector(sIdx) && cached.nearWorld;
+            if (isNear) {
+                this.bindMesh(cached.nearWorld);
+                gl.drawArrays(gl.TRIANGLES, 0, cached.nearWorld.count);
+
+                if (cached.nearCrowd) {
+                    if (this.activeSeatBase) {
+                        gl.uniform4f(this.uniforms.hideNear, this.activeSeatBase[0], this.activeSeatBase[1], this.activeSeatBase[2], 2.8);
+                    }
+                    this.bindMesh(cached.nearCrowd);
+                    gl.drawArrays(gl.TRIANGLES, 0, cached.nearCrowd.count);
+                    gl.uniform4f(this.uniforms.hideNear, 0, 0, 0, 0);
+                }
+            } else {
+                this.bindMesh(cached.farWorld);
+                gl.drawArrays(gl.TRIANGLES, 0, cached.farWorld.count);
+            }
+        }
+
+        if (this.cameraMode === 'overview' && this.activeSeatBase && this.seatMarkerMesh) {
+            gl.uniform3f(this.uniforms.offset, this.activeSeatBase[0], this.activeSeatBase[1], this.activeSeatBase[2]);
+            this.bindMesh(this.seatMarkerMesh);
+            gl.drawArrays(gl.TRIANGLES, 0, this.seatMarkerMesh.count);
+            gl.uniform3f(this.uniforms.offset, 0, 0, 0);
+        }
+
+        // 4. Smooth 22-Player + Referee Animated Football Match (zero-GC dynamic buffers)
+        buildAnimatedMatchFrame(elapsedSec, this.homeRgb, this.awayRgb, this.dynBucket);
+        updateDynamicBuffers(gl, this.dynamicMesh, this.dynBucket);
         this.bindMesh(this.dynamicMesh);
         gl.drawArrays(gl.TRIANGLES, 0, this.dynamicMesh.count);
 
@@ -2172,8 +2317,16 @@ export class Stadium3DViewer {
         // 6. Distant Textured Stands
         gl.bindTexture(gl.TEXTURE_2D, this.seatsTexture);
         gl.uniform1f(this.uniforms.renderMode, 2.0);
-        this.bindMesh(this.seatsMesh);
-        gl.drawArrays(gl.TRIANGLES, 0, this.seatsMesh.count);
+        for (let sIdx = 0; sIdx < this.sectors.length; sIdx++) {
+            const cached = this.sectorCache.get(sIdx);
+            if (!cached || (this.isNearCameraSector(sIdx) && cached.nearWorld)) {
+                continue;
+            }
+            const isOverviewHighlight = this.cameraMode === 'overview' && this.sectors[sIdx].code === this.activeSector?.code;
+            const seatMesh = isOverviewHighlight ? cached.farSeatsHighlight : cached.farSeats;
+            this.bindMesh(seatMesh);
+            gl.drawArrays(gl.TRIANGLES, 0, seatMesh.count);
+        }
 
         // 7. LED Boards & Jumbotrons
         gl.bindTexture(gl.TEXTURE_2D, this.ledTexture);
@@ -2190,8 +2343,8 @@ export class Stadium3DViewer {
         if (this.weather === 'rain') {
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-            const rainArrays = buildRainStreaks(elapsedSec, this.cameraMode === 'overview' ? [0, 0, 0] : this.currentEye);
-            updateDynamicBuffers(gl, this.rainMesh, rainArrays);
+            buildRainStreaks(elapsedSec, this.cameraMode === 'overview' ? [0, 0, 0] : this.currentEye, this.rainBucket);
+            updateDynamicBuffers(gl, this.rainMesh, this.rainBucket);
             gl.uniform1f(this.uniforms.renderMode, 4.6);
             this.bindMesh(this.rainMesh);
             gl.drawArrays(gl.TRIANGLES, 0, this.rainMesh.count);
@@ -2223,20 +2376,91 @@ export class Stadium3DViewer {
         );
     }
 
-    /** Memulai putaran requestAnimationFrame untuk render berkelanjutan. */
+    /** Menjeda putaran render saat tab tersembunyi atau kanvas di luar layar agar GPU tetap hemat. */
+    bindLifecycleObservers() {
+        this.onVisibilityChange = () => {
+            if (!document.hidden && this.isInViewport) {
+                this.lastFrameTime = performance.now();
+                this.startLoop();
+            } else {
+                this.stopLoop();
+            }
+        };
+        document.addEventListener('visibilitychange', this.onVisibilityChange);
+
+        if ('IntersectionObserver' in window) {
+            this.intersectionObserver = new IntersectionObserver(
+                (entries) => {
+                    const entry = entries[0];
+                    if (!entry) {
+                        return;
+                    }
+                    this.isInViewport = entry.isIntersecting;
+                    if (this.isInViewport && !document.hidden) {
+                        this.lastFrameTime = performance.now();
+                        this.startLoop();
+                    } else {
+                        this.stopLoop();
+                    }
+                },
+                { threshold: 0.05 },
+            );
+            this.intersectionObserver.observe(this.canvas);
+        }
+    }
+
+    /** Memulai putaran requestAnimationFrame untuk render berkelanjutan selama aktif. */
     startLoop() {
+        if (this.destroyed || this.rafId !== null || document.hidden || !this.isInViewport) {
+            return;
+        }
         const tick = (now) => {
+            if (this.destroyed || document.hidden || !this.isInViewport) {
+                this.rafId = null;
+                return;
+            }
             this.renderFrame(now);
             this.rafId = requestAnimationFrame(tick);
         };
         this.rafId = requestAnimationFrame(tick);
     }
 
-    /** Menghentikan putaran render dan melepas sumber daya WebGL. */
-    destroy() {
+    /** Menghentikan putaran requestAnimationFrame tanpa melepas konteks WebGL. */
+    stopLoop() {
         if (this.rafId !== null) {
             cancelAnimationFrame(this.rafId);
             this.rafId = null;
+        }
+    }
+
+    /** Menghentikan putaran render dan melepas seluruh sumber daya WebGL. */
+    destroy() {
+        this.destroyed = true;
+        this.stopLoop();
+        if (this.onVisibilityChange) {
+            document.removeEventListener('visibilitychange', this.onVisibilityChange);
+        }
+        if (this.intersectionObserver) {
+            this.intersectionObserver.disconnect();
+        }
+        if (this.gl) {
+            deleteMeshBuffers(this.gl, this.worldMesh);
+            deleteMeshBuffers(this.gl, this.skyMesh);
+            deleteMeshBuffers(this.gl, this.pitchMesh);
+            deleteMeshBuffers(this.gl, this.ledMesh);
+            deleteMeshBuffers(this.gl, this.jumbotronMesh);
+            deleteMeshBuffers(this.gl, this.cloudsMesh);
+            deleteMeshBuffers(this.gl, this.dynamicMesh);
+            deleteMeshBuffers(this.gl, this.rainMesh);
+            deleteMeshBuffers(this.gl, this.seatMarkerMesh);
+            for (const entry of this.sectorCache.values()) {
+                deleteMeshBuffers(this.gl, entry.farWorld);
+                deleteMeshBuffers(this.gl, entry.farSeats);
+                deleteMeshBuffers(this.gl, entry.farSeatsHighlight);
+                deleteMeshBuffers(this.gl, entry.nearWorld);
+                deleteMeshBuffers(this.gl, entry.nearCrowd);
+            }
+            this.sectorCache.clear();
         }
     }
 }

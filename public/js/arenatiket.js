@@ -88,7 +88,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const initialState = JSON.parse(appEl.dataset.state || '{}');
-    const bookingUrl = appEl.dataset.bookingUrl || '/pemesanan';
+    const bookingUrl = appEl.dataset.bookingUrl;
+    const soldSeatButtons = appEl.querySelectorAll('button[data-sold-seat]');
+    const salesBySector = new Map();
 
     const sectors = initialState.sectors || [];
     const activeMatch = initialState.activeMatch || {};
@@ -173,7 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return false;
         }
         for (let offset = 0; offset < count; offset++) {
-            if (isSeatOccupied(sector.code, rowNumber, startSeat + offset)) {
+            if (bookingUrl && isSeatOccupied(sector.code, rowNumber, startSeat + offset)) {
                 return false;
             }
         }
@@ -217,16 +219,16 @@ document.addEventListener('DOMContentLoaded', () => {
         svgEl.appendChild(
             createSvgElement('path', {
                 d: buildRoundedContourPath(162, 198),
-                fill: '#161b25',
-                stroke: '#242c3a',
+                fill: '#f1efe9',
+                stroke: '#d6d2c8',
                 'stroke-width': 1.5,
             }),
         );
         svgEl.appendChild(
             createSvgElement('path', {
                 d: buildRoundedContourPath(148, 182),
-                fill: '#1a202c',
-                stroke: '#242c3a',
+                fill: '#e8e5dc',
+                stroke: '#d6d2c8',
                 'stroke-width': 1,
             }),
         );
@@ -235,19 +237,21 @@ document.addEventListener('DOMContentLoaded', () => {
             const inPriceRange =
                 sector.price >= uiState.minPrice && sector.price <= uiState.maxPrice;
             const isSelected = uiState.selectedSectorCode === sector.code;
+            const sales = salesBySector.get(sector.code);
+            const salesLabel = sales ? `, ${sales.count} kursi terjual` : '';
 
             const wedge = createSvgElement('path', {
                 d: buildWedgePath(sector.angle_start + 1.2, sector.angle_end - 1.2, 82, 114, 138, 170),
-                fill: isSelected ? '#e3b44f' : inPriceRange ? '#2a3342' : '#1b212d',
-                stroke: isSelected ? '#f0cf85' : '#141923',
+                fill: isSelected ? '#e3b44f' : inPriceRange ? '#cfd6e2' : '#e7e4dc',
+                stroke: isSelected ? '#b38118' : '#f8f7f4',
                 'stroke-width': isSelected ? 2 : 1.5,
-                opacity: inPriceRange || isSelected ? '1' : '0.35',
+                opacity: inPriceRange || isSelected ? '1' : '0.45',
                 class: 'sector-wedge',
                 'data-sector-code': sector.code,
                 role: 'button',
                 tabindex: '0',
                 'aria-pressed': isSelected ? 'true' : 'false',
-                'aria-label': `Sektor ${sector.code} ${sector.name}, harga ${formatRupiah(sector.price)}${inPriceRange ? '' : ', di luar rentang harga'}`,
+                'aria-label': `Sektor ${sector.code} ${sector.name}, harga ${formatRupiah(sector.price)}${salesLabel}${inPriceRange ? '' : ', di luar rentang harga'}`,
             });
 
             wedge.addEventListener('click', () => selectSector(sector.code));
@@ -255,6 +259,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
                     selectSector(sector.code);
+                    svgEl.querySelector('.sector-wedge[aria-pressed="true"]')?.focus();
                 }
             });
 
@@ -269,17 +274,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 'font-size': isSelected ? '12' : '10.5',
                 'font-weight': '500',
                 'font-family': 'JetBrains Mono, monospace',
-                fill: isSelected ? '#161106' : inPriceRange ? '#d5dbe6' : '#8b94a6',
+                fill: isSelected ? '#161106' : inPriceRange ? '#1e2430' : '#7b8394',
                 class: 'at-svg-label',
             });
             label.textContent = sector.code;
             svgEl.appendChild(label);
+
+            if (sales) {
+                svgEl.appendChild(createSvgElement('circle', {
+                    cx: labelPt[0].toFixed(1),
+                    cy: (labelPt[1] + 12).toFixed(1),
+                    r: 3.5,
+                    fill: 'var(--at-text-3)',
+                    stroke: 'var(--at-surface)',
+                    'aria-hidden': 'true',
+                    class: 'at-svg-label',
+                }));
+            }
         }
 
         svgEl.appendChild(
             createSvgElement('path', {
                 d: buildRoundedContourPath(76, 108),
-                fill: '#0f131b',
+                fill: '#dfe3ea',
             }),
         );
 
@@ -459,17 +476,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    /** Mengisi pilihan nomor kursi; kursi terjual dinonaktifkan dan diberi keterangan. */
+    /** Menandai kursi terjual dan mencegah pemilihannya saat pemesanan. */
     function populateSeatOptions(selectEl, sector) {
         selectEl.innerHTML = '';
         for (let s = 1; s <= sector.seats_per_row; s++) {
             const available = canBookBlock(sector, uiState.rowNumber, s, uiState.ticketCount);
+            const soldInPreview = !bookingUrl && isSeatOccupied(sector.code, uiState.rowNumber, s);
             const opt = document.createElement('option');
             opt.value = String(s);
             if (uiState.ticketCount > 1 && available) {
                 opt.textContent = `${s}–${s + uiState.ticketCount - 1}`;
             } else {
-                opt.textContent = available ? String(s) : `${s} (terjual)`;
+                opt.textContent = available && !soldInPreview ? String(s) : `${s} (terjual)`;
             }
             if (!available) {
                 opt.disabled = true;
@@ -494,11 +512,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.textContent = String(s);
-            btn.disabled = occupied;
+            btn.disabled = Boolean(bookingUrl && occupied);
 
-            // Kelas status (dipilih, terjual, kosong) didefinisikan di arenatiket.css
-            btn.className = isSelected ? 'at-seat at-seat--picked' : occupied ? 'at-seat at-seat--taken' : 'at-seat';
+            btn.className = 'at-seat';
+            btn.classList.toggle('at-seat--picked', isSelected);
+            btn.classList.toggle('at-seat--taken', occupied && (!bookingUrl || !isSelected));
             btn.setAttribute('aria-label', `Kursi ${s}${occupied ? ', terjual' : ''}`);
+            if (!bookingUrl) {
+                btn.setAttribute('aria-pressed', String(isSelected));
+            }
 
             btn.addEventListener('click', () => {
                 if (canBookBlock(sector, uiState.rowNumber, s, uiState.ticketCount)) {
@@ -539,19 +561,22 @@ document.addEventListener('DOMContentLoaded', () => {
         const seatSpoken = `Sektor ${sector.code}, baris ${uiState.rowNumber}, kursi ${uiState.seatNumber}`;
         canvas3d.setAttribute('aria-label', `Pandangan 3D dari ${seatSpoken}, ${timeLabel.toLowerCase()}, ${weatherLabel.toLowerCase()}`);
         if (liveRegion) {
-            liveRegion.textContent = `${seatSpoken}, ${ticketLabel(uiState.ticketCount)}, ${formatRupiah(sector.price * uiState.ticketCount)}`;
+            liveRegion.textContent = bookingUrl
+                ? `${seatSpoken}, ${ticketLabel(uiState.ticketCount)}, ${formatRupiah(sector.price * uiState.ticketCount)}`
+                : `${seatSpoken}${isSeatOccupied(sector.code, uiState.rowNumber, uiState.seatNumber) ? ', terjual' : ''}`;
         }
 
+        if (bookingUrl) {
+            ticketQtyLabel.textContent = ticketLabel(uiState.ticketCount);
+            filterMinLabel.textContent = formatRupiah(uiState.minPrice);
+            filterMaxLabel.textContent = formatRupiah(uiState.maxPrice);
 
-        ticketQtyLabel.textContent = ticketLabel(uiState.ticketCount);
-        filterMinLabel.textContent = formatRupiah(uiState.minPrice);
-        filterMaxLabel.textContent = formatRupiah(uiState.maxPrice);
-
-        const span = Math.max(1, catalogMaxPrice - catalogMinPrice);
-        const leftPct = ((uiState.minPrice - catalogMinPrice) / span) * 100;
-        const rightPct = 100 - ((uiState.maxPrice - catalogMinPrice) / span) * 100;
-        rangeFillBar.style.left = `${leftPct}%`;
-        rangeFillBar.style.right = `${rightPct}%`;
+            const span = Math.max(1, catalogMaxPrice - catalogMinPrice);
+            const leftPct = ((uiState.minPrice - catalogMinPrice) / span) * 100;
+            const rightPct = 100 - ((uiState.maxPrice - catalogMinPrice) / span) * 100;
+            rangeFillBar.style.left = `${leftPct}%`;
+            rangeFillBar.style.right = `${rightPct}%`;
+        }
 
         renderTopDownStadium();
 
@@ -563,8 +588,15 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    /** Memilih sektor baru dan mengatur baris serta kursi awalnya ke posisi tengah. */
+    /** Memilih kursi terjual pertama pada pratinjau, atau kursi tengah sektor. */
     function selectSector(code) {
+        const sales = salesBySector.get(code);
+        if (sales) {
+            setSoldSeat(sales.firstSeatKey);
+            syncAllControls();
+            return;
+        }
+
         uiState.selectedSectorCode = code;
         const sector = getSector(code);
         uiState.rowNumber = Math.min(14, sector.rows_count);
@@ -754,6 +786,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await response.json();
 
             if (!response.ok) {
+                if (response.status === 401) {
+                    window.location.href = '/login';
+                    return;
+                }
+
                 const firstError =
                     (data.errors && Object.values(data.errors).flat()[0]) ||
                     data.message ||
@@ -763,17 +800,43 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            if (data.ticket_url) {
-                window.location.href = data.ticket_url;
+            if (data.payment_url || data.ticket_url) {
+                window.location.href = data.payment_url || data.ticket_url;
             }
         } catch {
             checkoutErrorBox.textContent = 'Koneksi terputus saat menerbitkan tiket';
             checkoutErrorBox.classList.remove('d-none');
         } finally {
             btnSubmitBooking.disabled = false;
-            btnSubmitBooking.textContent = 'Terbitkan tiket elektronik';
+            btnSubmitBooking.textContent = 'Kunci kursi & lanjut bayar';
         }
     });
 
+    function setSoldSeat(seatKey) {
+        const [sectorCode, rowNumber, seatNumber] = seatKey.split('-');
+        uiState.selectedSectorCode = sectorCode;
+        uiState.rowNumber = Number(rowNumber);
+        uiState.seatNumber = Number(seatNumber);
+    }
+
+    for (const button of soldSeatButtons) {
+        const seatKey = button.dataset.soldSeat;
+        const [sectorCode] = seatKey.split('-');
+        const sales = salesBySector.get(sectorCode);
+        if (sales) {
+            sales.count += 1;
+        } else {
+            salesBySector.set(sectorCode, { count: 1, firstSeatKey: seatKey });
+        }
+
+        button.addEventListener('click', () => {
+            setSoldSeat(seatKey);
+            syncAllControls();
+        });
+    }
+
+    if (soldSeatButtons.length) {
+        setSoldSeat(soldSeatButtons[0].dataset.soldSeat);
+    }
     syncAllControls(true);
 });

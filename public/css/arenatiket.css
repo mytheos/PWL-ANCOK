@@ -1,32 +1,33 @@
 /*
- * ArenaTiket — lapisan gaya di atas Bootstrap 5.3 (CDN, tanpa build).
- * Tujuan: satu rampa netral gelap, satu aksen emas, dan hanya dua momen berwarna
- * kaya (peta sektor dan tampilan 3D). Semua jarak mengikuti grid 4px.
+ * ArenaTiket — lapisan gaya tema terang di atas Bootstrap 5.3 (CDN, tanpa build).
+ * Semua jarak mengikuti grid 4px.
  */
 
-/* ---------- Token ---------- */
+/* ---------- Token Tema Terang ---------- */
 :root {
-    --at-bg: #0d1017;
-    --at-surface: #141923;
-    --at-raised: #1b212d;
-    --at-line: rgba(232, 235, 240, 0.09);
-    --at-text: #e8ebf0;
-    --at-text-2: #a3acbb;
-    --at-text-3: #7f889a;
+    --at-bg: #ffffff;
+    --at-surface: #f8f7f4;
+    --at-raised: #eeece6;
+    --at-line: rgba(17, 19, 24, 0.10);
+    --at-text: #111318;
+    --at-text-2: #4b5260;
+    --at-text-3: #6c7484;
     --at-accent: #e3b44f;
     --at-accent-hover: #ecc473;
     --at-accent-ink: #161106;
-    --at-ok: #3fa774;
-    --at-danger: #e07a6e;
+    --at-accent-text: #96680a;
+    --at-ok: #1f7a4f;
+    --at-danger: #c44338;
     --at-radius-sm: 8px;
     --at-radius: 12px;
     --at-radius-lg: 16px;
     --at-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --at-serif: 'Instrument Serif', Georgia, serif;
     --at-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* Hubungkan token ke variabel Bootstrap agar komponen bawaan ikut tema */
-[data-bs-theme='dark'] {
+/* Hubungkan token ke variabel Bootstrap agar komponen bawaan ikut tema terang */
+[data-bs-theme='light'] {
     --bs-body-bg: var(--at-bg);
     --bs-body-color: var(--at-text);
     --bs-secondary-color: var(--at-text-2);
@@ -34,9 +35,9 @@
     --bs-border-color: var(--at-line);
     --bs-font-sans-serif: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --bs-body-font-size: 0.9375rem;
-    --bs-link-color: var(--at-accent);
-    --bs-link-hover-color: var(--at-accent-hover);
-    --bs-focus-ring-color: rgba(227, 180, 79, 0.4);
+    --bs-link-color: var(--at-accent-text);
+    --bs-link-hover-color: #704c04;
+    --bs-focus-ring-color: rgba(227, 180, 79, 0.45);
 }
 
 html {
@@ -50,7 +51,14 @@ body {
 
 h1, h2, h3, h4 {
     font-weight: 500;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
+}
+
+.at-serif-italic {
+    font-family: var(--at-serif);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: 0;
 }
 
 .at-mono {
@@ -64,7 +72,7 @@ h1, h2, h3, h4 {
 
 .at-text-2 { color: var(--at-text-2); }
 .at-text-3 { color: var(--at-text-3); }
-.at-accent { color: var(--at-accent); }
+.at-accent { color: var(--at-accent-text); }
 
 /* ---------- Tombol ---------- */
 .btn {
@@ -94,11 +102,11 @@ h1, h2, h3, h4 {
 
 .btn-quiet {
     --bs-btn-color: var(--at-text);
-    --bs-btn-bg: transparent;
+    --bs-btn-bg: #ffffff;
     --bs-btn-border-color: var(--at-line);
     --bs-btn-hover-color: var(--at-text);
     --bs-btn-hover-bg: var(--at-raised);
-    --bs-btn-hover-border-color: rgba(232, 235, 240, 0.2);
+    --bs-btn-hover-border-color: rgba(17, 19, 24, 0.22);
     --bs-btn-active-color: var(--at-accent-ink);
     --bs-btn-active-bg: var(--at-accent);
     --bs-btn-active-border-color: var(--at-accent);
@@ -111,9 +119,25 @@ h1, h2, h3, h4 {
     border-color: var(--at-accent);
 }
 
+.btn-pill-outline {
+    border-radius: 999px;
+    border: 1px solid rgba(17, 19, 24, 0.22);
+    background: #ffffff;
+    color: var(--at-text);
+    padding: 10px 22px;
+    font-weight: 500;
+}
+
+.btn-pill-outline:hover,
+.btn-pill-outline:focus-visible {
+    background: var(--at-text);
+    border-color: var(--at-text);
+    color: #ffffff;
+}
+
 /* ---------- Navigasi ---------- */
 .at-nav {
-    background: rgba(13, 16, 23, 0.94);
+    background: rgba(255, 255, 255, 0.96);
     border-bottom: 1px solid var(--at-line);
 }
 
@@ -125,9 +149,26 @@ h1, h2, h3, h4 {
 }
 
 .at-nav .nav-link:hover,
-.at-nav .nav-link:focus-visible {
+.at-nav .nav-link:focus-visible,
+.at-nav .nav-link.active {
     color: var(--at-text);
     background: var(--at-raised);
+}
+
+.at-nav .nav-link.active {
+    font-weight: 600;
+}
+
+.at-admin-page {
+    scrollbar-gutter: stable;
+}
+
+.at-admin-container {
+    width: min(100%, 1120px);
+}
+
+.at-admin-page .at-nav .nav-link {
+    font-weight: 600;
 }
 
 .at-brand {
@@ -135,7 +176,7 @@ h1, h2, h3, h4 {
     align-items: center;
     gap: 8px;
     color: var(--at-text);
-    font-weight: 500;
+    font-weight: 600;
     font-size: 1.0625rem;
     text-decoration: none;
 }
@@ -143,7 +184,7 @@ h1, h2, h3, h4 {
 .at-brand svg {
     width: 24px;
     height: 24px;
-    color: var(--at-accent);
+    color: var(--at-accent-text);
 }
 
 .at-count {
@@ -213,10 +254,10 @@ h1, h2, h3, h4 {
 .at-seatcode {
     display: inline-block;
     padding: 2px 8px;
-    border: 1px solid var(--at-line);
+    border: 1px solid rgba(17, 19, 24, 0.14);
     border-bottom-width: 2px;
     border-radius: 6px;
-    background: var(--at-raised);
+    background: #ffffff;
     color: var(--at-text);
     font-family: var(--at-mono);
     font-size: 0.8125rem;
@@ -237,19 +278,21 @@ h1, h2, h3, h4 {
     margin-right: 8px;
 }
 
-/* Lencana lencana kecil (bukan pil yang bersinar) */
+/* Lencana kecil */
 .at-tag {
     display: inline-block;
     padding: 2px 8px;
     border: 1px solid var(--at-line);
     border-radius: 6px;
+    background: #ffffff;
     color: var(--at-text-2);
     font-size: 0.75rem;
 }
 
 .at-tag--on {
-    color: var(--at-accent);
-    border-color: rgba(227, 180, 79, 0.4);
+    color: var(--at-accent-text);
+    background: rgba(227, 180, 79, 0.14);
+    border-color: rgba(150, 104, 10, 0.28);
 }
 
 /* Lencana tim: warna dari data pertandingan dikirim lewat variabel --team */
@@ -277,6 +320,7 @@ h1, h2, h3, h4 {
     padding: 12px;
     border: 1px solid var(--at-line);
     border-radius: var(--at-radius);
+    background: #ffffff;
     color: var(--at-text-2);
     text-decoration: none;
     transition: border-color 160ms var(--at-ease), background-color 160ms var(--at-ease), color 160ms var(--at-ease);
@@ -284,14 +328,83 @@ h1, h2, h3, h4 {
 
 .at-match:hover,
 .at-match:focus-visible {
-    background: var(--at-raised);
+    background: var(--at-surface);
     color: var(--at-text);
 }
 
 .at-match.is-active {
-    border-color: rgba(227, 180, 79, 0.5);
-    background: var(--at-raised);
+    border-color: rgba(150, 104, 10, 0.45);
+    background: rgba(227, 180, 79, 0.10);
     color: var(--at-text);
+}
+
+/* ---------- Landing Page Atmosferik (Tema Terang) ---------- */
+.at-landing-aura {
+    position: relative;
+    background:
+        radial-gradient(62% 72% at 22% 52%, rgba(255, 206, 128, 0.58) 0%, rgba(255, 206, 128, 0) 70%),
+        radial-gradient(58% 68% at 76% 48%, rgba(235, 162, 198, 0.45) 0%, rgba(235, 162, 198, 0) 72%),
+        radial-gradient(52% 60% at 50% 62%, rgba(248, 224, 152, 0.42) 0%, rgba(255, 255, 255, 0) 74%),
+        linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0) 18%, rgba(255, 255, 255, 0) 82%, #ffffff 100%);
+}
+
+.at-landing-frame {
+    background: #ffffff;
+    border: 1px solid rgba(17, 19, 24, 0.10);
+    border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(17, 19, 24, 0.12);
+}
+
+.at-hero-stage {
+    position: relative;
+}
+
+.at-hero-ticket {
+    background: #f1eee6;
+    color: #1b1d22;
+    border: 1px solid rgba(17, 19, 24, 0.12);
+    border-radius: 16px;
+    box-shadow: 0 18px 42px rgba(17, 19, 24, 0.16);
+}
+
+@media (min-width: 992px) {
+    .at-hero-ticket {
+        position: absolute;
+        right: -24px;
+        bottom: -24px;
+        width: 272px;
+        z-index: 3;
+    }
+}
+
+.at-hero-map {
+    width: 100%;
+    max-width: 280px;
+    aspect-ratio: 360 / 430;
+    margin-inline: auto;
+}
+
+.at-hero-map svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.at-landing-softwash {
+    background:
+        radial-gradient(56% 85% at 14% 92%, rgba(235, 162, 198, 0.34) 0%, rgba(255, 255, 255, 0) 72%),
+        radial-gradient(54% 80% at 86% 88%, rgba(255, 214, 140, 0.38) 0%, rgba(255, 255, 255, 0) 72%),
+        #ffffff;
+}
+
+.at-landing-closing {
+    background: linear-gradient(125deg, #2d1645 0%, #9b2c68 50%, #f09d38 100%);
+    color: #ffffff;
+    border-radius: 20px;
+}
+
+.at-landing-closing .at-closing-sub {
+    color: rgba(255, 255, 255, 0.84);
 }
 
 /* ---------- Peta sektor ---------- */
@@ -300,6 +413,7 @@ h1, h2, h3, h4 {
     max-width: 340px;
     aspect-ratio: 360 / 430;
     margin-inline: auto;
+    contain: layout paint;
 }
 
 .at-map svg {
@@ -315,7 +429,7 @@ h1, h2, h3, h4 {
 }
 
 .sector-wedge:hover {
-    fill: #3a455a;
+    fill: #bac3d2;
 }
 
 .sector-wedge:focus-visible {
@@ -382,7 +496,8 @@ h1, h2, h3, h4 {
     height: 16px;
     border-radius: 50%;
     background: var(--at-accent);
-    border: 2px solid var(--at-surface);
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 3px rgba(17, 19, 24, 0.25);
     cursor: grab;
 }
 
@@ -392,7 +507,8 @@ h1, h2, h3, h4 {
     height: 16px;
     border-radius: 50%;
     background: var(--at-accent);
-    border: 2px solid var(--at-surface);
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 3px rgba(17, 19, 24, 0.25);
     cursor: grab;
 }
 
@@ -410,7 +526,7 @@ h1, h2, h3, h4 {
     padding: 0 4px;
     border: 1px solid var(--at-line);
     border-radius: var(--at-radius);
-    background: var(--at-raised);
+    background: #ffffff;
 }
 
 .at-stepper .btn {
@@ -436,7 +552,7 @@ h1, h2, h3, h4 {
     padding: 0;
     border: 1px solid var(--at-line);
     border-radius: 6px;
-    background: var(--at-raised);
+    background: #ffffff;
     color: var(--at-text);
     font-family: var(--at-mono);
     font-size: 0.75rem;
@@ -444,7 +560,8 @@ h1, h2, h3, h4 {
 }
 
 .at-seat:hover:not(:disabled) {
-    border-color: rgba(227, 180, 79, 0.6);
+    border-color: rgba(150, 104, 10, 0.65);
+    background: var(--at-surface);
 }
 
 .at-seat:focus-visible {
@@ -454,9 +571,13 @@ h1, h2, h3, h4 {
 
 .at-seat--taken {
     color: var(--at-text-3);
-    background: transparent;
+    background: var(--at-raised);
     text-decoration: line-through;
     cursor: not-allowed;
+}
+
+.at-seat--taken:not(:disabled) {
+    cursor: pointer;
 }
 
 .at-seat--picked {
@@ -472,6 +593,7 @@ h1, h2, h3, h4 {
     width: 100%;
     height: 380px;
     overflow: hidden;
+    contain: layout paint;
     background: #76b0e8; /* warna langit cadangan sebelum WebGL siap */
 }
 
@@ -487,24 +609,36 @@ h1, h2, h3, h4 {
 
 .at-3d canvas:active { cursor: grabbing; }
 
+/* Overlay tetap gelap transparan agar terbaca di atas kanvas 3D berwarna kaya */
 .at-overlay {
-    background: rgba(13, 16, 23, 0.82);
-    border: 1px solid var(--at-line);
+    background: rgba(15, 18, 25, 0.80);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: var(--at-radius);
-    color: var(--at-text);
+    color: #f4f6f9;
+}
+
+.at-overlay .at-text-3 {
+    color: #b8c0cf;
+}
+
+.at-overlay .at-seatcode {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
 }
 
 .at-3d-controls .btn {
     width: 36px;
     height: 36px;
     padding: 0;
-    background: rgba(13, 16, 23, 0.82);
-    border-color: var(--at-line);
-    color: var(--at-text);
+    background: rgba(15, 18, 25, 0.80);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #f4f6f9;
 }
 
 .at-3d-controls .btn:hover {
-    background: var(--at-raised);
+    background: rgba(27, 33, 45, 0.94);
+    color: #ffffff;
 }
 
 /* ---------- Dialog pembayaran ---------- */
@@ -514,20 +648,28 @@ dialog.at-dialog {
     margin: auto;
     padding: 0;
     overflow: auto;
-    background: var(--at-surface);
+    background: #ffffff;
     color: var(--at-text);
     border: 1px solid var(--at-line);
     border-radius: var(--at-radius-lg);
+    box-shadow: 0 20px 50px rgba(17, 19, 24, 0.18);
 }
 
 dialog.at-dialog::backdrop {
-    background: rgba(5, 7, 11, 0.7);
+    background: rgba(17, 19, 24, 0.45);
 }
 
 .at-form-control {
-    background-color: var(--at-raised);
-    border-color: var(--at-line);
+    background-color: #ffffff;
+    border-color: rgba(17, 19, 24, 0.16);
     border-radius: var(--at-radius-sm);
+    color: var(--at-text);
+}
+
+.at-form-control:focus {
+    background-color: #ffffff;
+    border-color: var(--at-accent);
+    color: var(--at-text);
 }
 
 .at-summary {
@@ -536,13 +678,14 @@ dialog.at-dialog::backdrop {
     border-radius: var(--at-radius);
 }
 
-/* ---------- Tiket elektronik: benda kertas di atas halaman gelap ---------- */
+/* ---------- Tiket elektronik: benda kertas ---------- */
 .at-ticket {
     background: #f1eee6;
     color: #1b1d22;
+    border: 1px solid rgba(17, 19, 24, 0.10);
     border-radius: var(--at-radius-lg);
     overflow: hidden;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 12px 32px rgba(17, 19, 24, 0.10);
 }
 
 .at-ticket-head {
@@ -596,7 +739,7 @@ dialog.at-dialog::backdrop {
 .at-row-link:hover,
 .at-row-link:focus-visible {
     background: var(--at-raised);
-    border-color: rgba(232, 235, 240, 0.2);
+    border-color: rgba(17, 19, 24, 0.22);
     color: var(--at-text);
 }
 
@@ -633,11 +776,11 @@ dialog.at-dialog::backdrop {
 .at-capture { pointer-events: auto; }
 
 /* Titik status legenda denah baris */
-.at-dot--available { background: #3a4254; }
+.at-dot--available { background: #c2cad8; }
 .at-dot--picked { background: var(--at-accent); }
 .at-dot--dim { background: var(--at-text-3); }
 
-/* Tautan footer: kontras cukup di atas latar gelap */
+/* Tautan footer */
 .at-footlink {
     color: var(--at-text-2);
     text-decoration: none;
@@ -650,10 +793,10 @@ dialog.at-dialog::backdrop {
 
 /* Tiket: status lunas dan teks meta di kepala tiket */
 .at-paid {
-    color: #1f7a4f;
+    color: #3fa774;
     font-weight: 500;
 }
-.at-ticket-meta { color: #4a5262; }
+.at-ticket-meta { color: #b8bfcc; }
 
 /* Target sentuh minimal 44px pada layar sentuh */
 @media (pointer: coarse), (max-width: 575.98px) {
@@ -685,5 +828,5 @@ dialog.at-dialog::backdrop {
 @media print {
     .no-print { display: none !important; }
     body { background: #fff !important; }
-    .at-ticket { box-shadow: none; }
+    .at-ticket { box-shadow: none; border: 0; }
 }

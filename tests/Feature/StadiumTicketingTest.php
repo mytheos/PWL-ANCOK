@@ -2,14 +2,37 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Support\StadiumCatalogData;
 use Tests\TestCase;
 
 class StadiumTicketingTest extends TestCase
 {
-    public function test_stadium_ticketing_home_renders_featured_match_and_controls(): void
+    public function test_guest_home_renders_landing_page_and_stadium_preview_renders_controls(): void
     {
-        $response = $this->get(route('ticketing.index'));
+        $landing = $this->get(route('ticketing.index'));
+
+        $landing->assertOk();
+        $landing->assertSee('Lihat pandangan dari kursimu.');
+        $landing->assertSee('Masuk untuk memesan');
+        $landing->assertSee('Daftar akun suporter');
+        $landing->assertSee('PERSIJA vs PERSIB');
+
+        $stadiumPreview = $this->get(route('ticketing.stadium'));
+
+        $stadiumPreview->assertOk();
+        $stadiumPreview->assertSee('Pandangan 3D dari kursi terpilih');
+        $stadiumPreview->assertSee('Pesan kursi ini');
+    }
+
+    public function test_authenticated_home_renders_featured_match_and_controls(): void
+    {
+        $supporter = User::factory()->make([
+            'id' => 1,
+            'role' => 'supporter',
+        ]);
+
+        $response = $this->actingAs($supporter)->get(route('ticketing.index'));
 
         $response->assertOk();
         $response->assertSee('PERSIJA');
@@ -20,7 +43,7 @@ class StadiumTicketingTest extends TestCase
 
     public function test_switching_match_updates_active_match_header(): void
     {
-        $response = $this->get(route('ticketing.index', ['pertandingan' => 'indonesia-vs-jepang']));
+        $response = $this->get(route('ticketing.stadium', ['pertandingan' => 'indonesia-vs-jepang']));
 
         $response->assertOk();
         $response->assertSee('INDONESIA');
@@ -29,6 +52,12 @@ class StadiumTicketingTest extends TestCase
 
     public function test_booking_creates_electronic_ticket_and_prevents_double_booking(): void
     {
+        $supporter = User::factory()->make([
+            'id' => 1,
+            'role' => 'supporter',
+        ]);
+        $this->actingAs($supporter);
+
         $occupied = collect(StadiumCatalogData::initialOccupiedSeats(1))
             ->map(static fn (array $seat): string => "{$seat['sector_code']}-{$seat['row_number']}-{$seat['seat_number']}")
             ->flip();
@@ -76,6 +105,12 @@ class StadiumTicketingTest extends TestCase
 
     public function test_booking_validates_buyer_fields_and_unknown_ticket_returns_not_found(): void
     {
+        $supporter = User::factory()->make([
+            'id' => 1,
+            'role' => 'supporter',
+        ]);
+        $this->actingAs($supporter);
+
         $this->postJson(route('bookings.store'), [
             'match_slug' => 'persija-vs-persib',
             'sector_code' => '05',

@@ -1,0 +1,194 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Booking;
+use App\Models\CheckinLog;
+use App\Services\StadiumTicketingService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class GateCheckinController extends Controller
+{
+    /** Menerima layanan tiket agar status kedaluwarsa diperbarui sebelum validasi. */
+    public function __construct(
+        private readonly StadiumTicketingService $ticketingService,
+    ) {}
+
+    /** Menampilkan halaman pemeriksaan tiket untuk petugas pintu masuk beserta log terbaru. */
+    public function index(): View
+    {
+        $todayLogs = CheckinLog::query()->whereDate('scanned_at', today());
+
+        $stats = [
+            'total' => (clone $todayLogs)->count(),
+            'valid' => (clone $todayLogs)->where('status', 'valid')->count(),
+            'already_used' => (clone $todayLogs)->where('status', 'already_used')->count(),
+            'invalid' => (clone $todayLogs)->where('status', 'invalid')->count(),
+        ];
+
+        $recentLogs = CheckinLog::query()
+            ->with(['booking.match', 'booking.user', 'booking.seats.sector', 'officer'])
+            ->latest('scanned_at')
+            ->latest('id')
+            ->limit(20)
+            ->get();
+
+        return view('gate.checkin', [
+            'stats' => $stats,
+            'recentLogs' => $recentLogs,
+        ]);
+    }
+
+    /** Memvalidasi kode tiket di pintu masuk stadion dan mencatat hasilnya ke checkin_logs. */
+    public function verify(Request $request): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'booking_code' => ['required', 'string', 'max:30'],
+        ], [
+            'booking_code.required' => 'Masukkan atau pindai kode tiket terlebih dahulu.',
+        ]);
+
+        $this->ticketingService->expireStaleBookings();
+
+        $code = strtoupper(trim($validated['booking_code']));
+        $officerId = (int) auth()->id();
+
+        $result = DB::transaction(function () use ($code, $officerId): array {
+            $booking = Booking::query()
+                ->with(['user', 'match', 'seats.sector'])
+                ->where('booking_code', $code)
+                ->lockForUpdate()
+                ->first();
+
+            $scannedAt = now();
+
+            if ($booking === null) {
+                CheckinLog::query()->create([
+                    'booking_id' => null,
+                    'officer_id' => $officerId,
+                    'scanned_code' => $code,
+                    'status' => 'invalid',
+                    'notes' => 'Kode tiket tidak ditemukan di sistem.',
+                    'scanned_at' => $scannedAt,
+                ]);
+
+                return [
+                    'status' => 'invalid',
+                    'title' => 'Tidak Valid',
+                    'message' => "Kode {$code} tidak terdaftar di sistem ArenaTiket.",
+                    'scanned_code' => $code,
+                    'booking' => null,
+                ];
+            }
+
+            if ($booking->status !== 'paid') {
+                $statusReason = match ($booking->status) {
+                    'pending' => 'Tiket masih berstatus menunggu pembayaran.',
+                    'expired' => 'Tiket sudah kedaluwarsa karena melewati batas waktu bayar.',
+                    'cancelled' => 'Pemesanan tiket ini telah dibatalkan.',
+                    default => "Status tiket tidak aktif ({$booking->status}).",
+                };
+
+                CheckinLog::query()->create([
+                    'booking_id' => $booking->id,
+                    'officer_id' => $officerId,
+                    'scanned_code' => $code,
+                    'status' => 'invalid',
+                    'notes' => $statusReason,
+                    'scanned_at' => $scannedAt,
+                ]);
+
+                return [
+                    'status' => 'invalid',
+                    'title' => 'Tidak Valid',
+                    'message' => $statusReason,
+                    'scanned_code' => $code,
+                    'booking' => $this->serializeBookingSummary($booking),
+                ];
+            }
+
+            if ($booking->checked_in_at !== null) {
+                $previousTime = $booking->checked_in_at->format('d M Y · H:i:s').' WIB';
+
+                CheckinLog::query()->create([
+                    'booking_id' => $booking->id,
+                    'officer_id' => $officerId,
+                    'scanned_code' => $code,
+                    'status' => 'already_used',
+                    'notes' => "Tiket sudah dipakai check-in pada {$previousTime}.",
+                    'scanned_at' => $scannedAt,
+                ]);
+
+                return [
+                    'status' => 'already_used',
+                    'title' => 'Sudah Dipakai',
+                    'message' => "Tiket sudah digunakan sebelumnya pada {$previousTime}. Tolak masuk ulang.",
+                    'scanned_code' => $code,
+                    'booking' => $this->serializeBookingSummary($booking),
+                ];
+            }
+
+            $booking->update([
+                'checked_in_at' => $scannedAt,
+            ]);
+
+            CheckinLog::query()->create([
+                'booking_id' => $booking->id,
+                'officer_id' => $officerId,
+                'scanned_code' => $code,
+                'status' => 'valid',
+                'notes' => 'Tiket valid, penonton diizinkan masuk stadion.',
+                'scanned_at' => $scannedAt,
+            ]);
+
+            return [
+                'status' => 'valid',
+                'title' => 'Lolos',
+                'message' => 'Tiket lunas dan valid. Penonton dipersilakan masuk.',
+                'scanned_code' => $code,
+                'booking' => $this->serializeBookingSummary($booking->fresh(['user', 'match', 'seats.sector'])),
+            ];
+        });
+
+        if ($request->expectsJson()) {
+            return response()->json($result, $result['status'] === 'valid' ? 200 : 422);
+        }
+
+        return redirect()
+            ->route('gate.index')
+            ->with('checkin_result', $result);
+    }
+
+    /**
+     * Ringkas data pemesanan untuk tampilan kartu hasil check-in.
+     *
+     * @return array<string, mixed>
+     */
+    private function serializeBookingSummary(Booking $booking): array
+    {
+        $firstSector = $booking->seats->first()?->sector;
+
+        return [
+            'booking_code' => $booking->booking_code,
+            'buyer_name' => $booking->user?->name ?? 'Penonton',
+            'match_title' => $booking->match !== null
+                ? "{$booking->match->home_team} vs {$booking->match->away_team}"
+                : '-',
+            'kickoff_label' => $booking->match?->kickoff_label ?? '-',
+            'sector_name' => $firstSector?->name ?? '-',
+            'sector_code' => $firstSector?->code ?? '-',
+            'gate_code' => $firstSector?->gate_code ?? '-',
+            'checked_in_at_label' => $booking->checked_in_at?->format('d M Y · H:i:s').' WIB',
+            'seats' => $booking->seats->map(static fn ($seat): string => sprintf(
+                'S%s · B%s · K%d',
+                $seat->sector?->code ?? '00',
+                $seat->row_label,
+                $seat->seat_number,
+            ))->values()->all(),
+        ];
+    }
+}

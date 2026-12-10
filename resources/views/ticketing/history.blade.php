@@ -13,6 +13,10 @@
         <a href="{{ route('ticketing.index') }}" class="btn btn-quiet btn-sm flex-shrink-0">Pesan kursi lagi</a>
     </div>
 
+    @if(session('status'))
+        <div class="alert alert-success small mb-3" role="alert">{{ session('status') }}</div>
+    @endif
+
     @if($bookings === [])
         <div class="at-card p-5 text-center">
             <p class="mb-1">Belum ada tiket</p>
@@ -22,22 +26,46 @@
     @else
         <div class="d-grid gap-2">
             @foreach($bookings as $item)
-                <a href="{{ route('bookings.show', ['bookingCode' => $item['booking_code']]) }}" class="at-row-link">
-                    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+                @php
+                    $itemStatus = $item['status'] ?? 'paid';
+                    $badge = match ($itemStatus) {
+                        'paid' => ['label' => 'Lunas', 'class' => 'text-success border-success-subtle bg-success-subtle'],
+                        'pending' => ['label' => 'Menunggu bayar', 'class' => 'text-warning-emphasis border-warning-subtle bg-warning-subtle'],
+                        'expired' => ['label' => 'Kedaluwarsa', 'class' => 'text-danger border-danger-subtle bg-danger-subtle'],
+                        'cancelled' => ['label' => 'Dibatalkan', 'class' => 'text-secondary border-secondary-subtle bg-secondary-subtle'],
+                        default => ['label' => ucfirst($itemStatus), 'class' => 'text-secondary border-secondary-subtle bg-secondary-subtle'],
+                    };
+                @endphp
+                <div class="at-row-link d-grid gap-2">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
                         <div>
-                            <span class="at-mono small at-accent">{{ $item['booking_code'] }}</span>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="at-mono small at-accent">{{ $item['booking_code'] }}</span>
+                                <span class="badge border rounded-pill fw-medium {{ $badge['class'] }}">{{ $badge['label'] }}</span>
+                                @if(!empty($item['checked_in_at_label']))
+                                    <span class="badge border rounded-pill fw-medium text-primary border-primary-subtle bg-primary-subtle">Sudah check-in</span>
+                                @endif
+                            </div>
                             <h2 class="h6 mt-1 mb-0">{{ $item['match']['home_team'] }} vs {{ $item['match']['away_team'] }}</h2>
                         </div>
-                        <span class="at-num">Rp {{ number_format($item['total_price'], 0, ',', '.') }}</span>
+                        <div class="text-sm-end">
+                            <span class="at-num d-block">Rp {{ number_format($item['total_price'], 0, ',', '.') }}</span>
+                            <div class="d-flex gap-2 mt-2 justify-content-sm-end">
+                                @if($itemStatus === 'pending')
+                                    <a href="{{ route('payments.show', ['bookingCode' => $item['booking_code']]) }}" class="btn btn-accent btn-sm">Lanjutkan bayar</a>
+                                @endif
+                                <a href="{{ route('bookings.show', ['bookingCode' => $item['booking_code']]) }}" class="btn btn-quiet btn-sm">Lihat e-tiket</a>
+                            </div>
+                        </div>
                     </div>
-                    <div class="d-flex flex-wrap align-items-center gap-2 mt-2 small at-text-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2 small at-text-2">
                         <span>{{ $item['sector']['name'] }}</span>
                         <span>Pintu {{ $item['sector']['access_gate'] }}</span>
                         @foreach($item['seats'] as $seat)
                             <span class="at-seatcode">S{{ $item['sector']['code'] }} · B{{ $seat['row_number'] }} · K{{ $seat['seat_number'] }}</span>
                         @endforeach
                     </div>
-                </a>
+                </div>
             @endforeach
         </div>
     @endif

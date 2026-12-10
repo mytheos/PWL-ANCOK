@@ -7,10 +7,10 @@ use Illuminate\Validation\Rule;
 
 class StoreBookingRequest extends FormRequest
 {
-    /** Pemesanan terbuka untuk semua pengunjung, jadi selalu diizinkan. */
+    /** Hanya pengguna dengan peran suporter yang diizinkan membuat pemesanan kursi. */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->isSupporter() ?? false;
     }
 
     /**
@@ -36,6 +36,8 @@ class StoreBookingRequest extends FormRequest
                     'Transfer Bank Virtual',
                     'Dompet Digital',
                     'Kartu Debit atau Kredit',
+                    'Virtual Account',
+                    'QRIS',
                 ]),
             ],
         ];
