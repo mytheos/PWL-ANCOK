@@ -22,14 +22,15 @@ class BookingController extends Controller
         ]);
     }
 
-    /** Menerima data checkout (sudah divalidasi), menerbitkan tiket, dan membalas JSON berisi tautan e-tiket. */
+    /** Menerima data checkout (sudah divalidasi), mengunci kursi selama 15 menit, dan mengarahkan ke simulasi bayar. */
     public function store(StoreBookingRequest $request): JsonResponse
     {
-        $booking = $this->ticketingService->createBooking($request->validated());
+        $booking = $this->ticketingService->createBooking($request->validated(), 'pending');
 
         return response()->json([
-            'message' => 'Tiket elektronik berhasil diterbitkan.',
+            'message' => 'Kursi dikunci selama 15 menit. Silakan lanjutkan pembayaran simulasi.',
             'booking' => $booking,
+            'payment_url' => route('payments.show', ['bookingCode' => $booking['booking_code']]),
             'ticket_url' => route('bookings.show', ['bookingCode' => $booking['booking_code']]),
         ], 201);
     }

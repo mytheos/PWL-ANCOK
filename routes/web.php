@@ -6,6 +6,7 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\GateCheckinController;
 use App\Http\Controllers\TicketingController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PaymentController;
 
 Route::get('/', [TicketingController::class, 'index'])->name('ticketing.index');
 Route::get('/stadion', [TicketingController::class, 'stadium'])->name('ticketing.stadium');
@@ -27,6 +28,10 @@ Route::middleware(['auth', 'role:supporter'])->group(function (): void {
     Route::get('/tiket/{bookingCode}', [BookingController::class, 'show'])->name('bookings.show');
 });
 
+
+    Route::get('/pembayaran/{bookingCode}', [PaymentController::class, 'show'])->name('payments.show');
+    Route::post('/pembayaran/{bookingCode}/konfirmasi', [PaymentController::class, 'confirm'])->name('payments.confirm');
+    Route::post('/pembayaran/{bookingCode}/batal', [PaymentController::class, 'cancel'])->name('payments.cancel');
 Route::middleware(['auth', 'role:gate_officer'])
     ->prefix('gate')
     ->name('gate.')

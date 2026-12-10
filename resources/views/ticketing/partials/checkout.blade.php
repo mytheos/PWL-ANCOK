@@ -44,6 +44,8 @@
         <div>
             <label for="payment_method" class="form-label small mb-1">Metode pembayaran simulasi</label>
             <select id="payment_method" name="payment_method" class="form-select at-form-control">
+                <option value="Virtual Account">Virtual Account</option>
+                <option value="QRIS">QRIS</option>
                 <option value="Transfer Bank Virtual">Transfer bank virtual</option>
                 <option value="Dompet Digital">Dompet digital</option>
                 <option value="Kartu Debit atau Kredit">Kartu debit atau kredit</option>
@@ -65,6 +67,6 @@
             </div>
         </div>
 
-        <button type="submit" id="btn-submit-booking" class="btn btn-accent py-2">Terbitkan tiket elektronik</button>
+        <button type="submit" id="btn-submit-booking" class="btn btn-accent py-2">Kunci kursi &amp; lanjut bayar</button>
     </form>
 </dialog>

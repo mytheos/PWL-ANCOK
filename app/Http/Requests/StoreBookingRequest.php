@@ -36,6 +36,8 @@ class StoreBookingRequest extends FormRequest
                     'Transfer Bank Virtual',
                     'Dompet Digital',
                     'Kartu Debit atau Kredit',
+                    'Virtual Account',
+                    'QRIS',
                 ]),
             ],
         ];

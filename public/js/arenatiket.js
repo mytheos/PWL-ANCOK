@@ -768,15 +768,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            if (data.ticket_url) {
-                window.location.href = data.ticket_url;
+            if (data.payment_url || data.ticket_url) {
+                window.location.href = data.payment_url || data.ticket_url;
             }
         } catch {
             checkoutErrorBox.textContent = 'Koneksi terputus saat menerbitkan tiket';
             checkoutErrorBox.classList.remove('d-none');
         } finally {
             btnSubmitBooking.disabled = false;
-            btnSubmitBooking.textContent = 'Terbitkan tiket elektronik';
+            btnSubmitBooking.textContent = 'Kunci kursi & lanjut bayar';
         }
     });
 

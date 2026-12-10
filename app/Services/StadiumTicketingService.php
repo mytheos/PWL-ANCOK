@@ -175,6 +175,14 @@ class StadiumTicketingService
      *     sector_code: string,
      *     row_number: int,
      *     seat_number: int,
+            if (in_array($booking['status'] ?? 'paid', ['expired', 'cancelled'], true)) {
+                continue;
+            }
+
+            if (($booking['status'] ?? 'paid') === 'pending' && isset($booking['expires_at']) && now()->greaterThanOrEqualTo($booking['expires_at'])) {
+                continue;
+            }
+
      *     ticket_count: int,
      *     buyer_name: string,
      *     buyer_email: string,
@@ -183,7 +191,7 @@ class StadiumTicketingService
      * }  $payload
      * @return array<string, mixed>
      */
-    public function createBooking(array $payload, string $initialStatus = 'paid'): array
+    public function createBooking(array $payload, string $initialStatus = 'pending'): array
     {
         $state = $this->getTicketingState($payload['match_slug']);
         $match = $state['activeMatch'];
@@ -221,6 +229,12 @@ class StadiumTicketingService
         $seatNumbers = range($startSeat, $endSeat);
         foreach ($seatNumbers as $seatNumber) {
             $key = $this->seatKey((string) $sector['code'], $rowNumber, $seatNumber);
+        if (in_array($match['status'] ?? 'upcoming', ['finished', 'cancelled'], true)) {
+            throw ValidationException::withMessages([
+                'match_slug' => 'Pertandingan ini tidak lagi membuka pemesanan tiket.',
+            ]);
+        }
+
             if (isset($state['occupiedSeats'][$key])) {
                 throw ValidationException::withMessages([
                     'seat_number' => "Kursi nomor {$seatNumber} pada baris {$rowNumber} sudah terjual. Silakan pilih kursi lain.",
@@ -355,6 +369,7 @@ class StadiumTicketingService
                 ],
                 $seatNumbers,
             ),
+        $expiresAt = now()->addMinutes(15);
         ];
 
         $this->rememberSessionBooking($booking);
@@ -369,6 +384,12 @@ class StadiumTicketingService
      */
     public function findBooking(string $bookingCode): ?array
     {
+            'expires_at' => $expiresAt->toIso8601String(),
+            'expires_at_label' => $expiresAt->format('d M Y · H:i').' WIB',
+            'paid_at' => $initialStatus === 'paid' ? now()->toIso8601String() : null,
+            'paid_at_label' => $initialStatus === 'paid' ? now()->format('d M Y · H:i').' WIB' : null,
+            'checked_in_at' => null,
+            'checked_in_at_label' => null,
         $normalized = strtoupper(trim($bookingCode));
 
         if ($this->isDatabaseReady()) {
@@ -389,6 +410,145 @@ class StadiumTicketingService
     /**
      * Mengambil tiket terbaru untuk riwayat dan lencana "Tiket saya".
      *
+    /**
+     * Mengonfirmasi pembayaran simulasi untuk pemesanan yang masih menunggu pembayaran.
+     *
+     * @return array<string, mixed>
+     */
+    public function confirmPayment(string $bookingCode, int $userId, ?string $paymentMethod = null): array
+    {
+        $normalized = strtoupper(trim($bookingCode));
+
+        if ($this->isDatabaseReady()) {
+            $this->expireStaleBookings();
+
+            $bookingModel = DB::transaction(function () use ($normalized, $userId, $paymentMethod): Booking {
+                $booking = Booking::query()
+                    ->with(['user', 'match', 'seats.sector'])
+                    ->where('booking_code', $normalized)
+                    ->lockForUpdate()
+                    ->first();
+
+                abort_if($booking === null, 404);
+                abort_if((int) $booking->user_id !== $userId, 403, 'Anda tidak memiliki izin untuk membayar pemesanan ini.');
+
+                if ($booking->status === 'paid') {
+                    return $booking;
+                }
+
+                if ($booking->status === 'expired') {
+                    throw ValidationException::withMessages([
+                        'booking_code' => 'Batas waktu pembayaran 15 menit telah habis dan kursi sudah dilepaskan.',
+                    ]);
+                }
+
+                if ($booking->status !== 'pending') {
+                    throw ValidationException::withMessages([
+                        'booking_code' => 'Pemesanan ini tidak dalam status menunggu pembayaran.',
+                    ]);
+                }
+
+                $booking->update([
+                    'status' => 'paid',
+                    'paid_at' => now(),
+                    'payment_method' => $paymentMethod ?: $booking->payment_method,
+                ]);
+
+                return $booking->fresh(['user', 'match', 'seats.sector']);
+            });
+
+            $formatted = $this->formatDatabaseBooking($bookingModel);
+            $this->rememberSessionBooking($formatted);
+
+            return $formatted;
+        }
+
+        $bookings = $this->getSessionBookings();
+        $found = collect($bookings)->firstWhere('booking_code', $normalized);
+        abort_if($found === null, 404);
+        abort_if((int) ($found['user_id'] ?? 0) !== $userId, 403, 'Anda tidak memiliki izin untuk membayar pemesanan ini.');
+
+        if (($found['status'] ?? 'paid') === 'paid') {
+            return $found;
+        }
+
+        if (($found['status'] ?? 'pending') === 'pending' && isset($found['expires_at']) && now()->greaterThanOrEqualTo($found['expires_at'])) {
+            $found['status'] = 'expired';
+            $this->rememberSessionBooking($found);
+
+            throw ValidationException::withMessages([
+                'booking_code' => 'Batas waktu pembayaran 15 menit telah habis dan kursi sudah dilepaskan.',
+            ]);
+        }
+
+        $found['status'] = 'paid';
+        $found['paid_at'] = now()->toIso8601String();
+        $found['paid_at_label'] = now()->format('d M Y · H:i').' WIB';
+        if ($paymentMethod !== null && $paymentMethod !== '') {
+            $found['payment_method'] = $paymentMethod;
+        }
+
+        $this->rememberSessionBooking($found);
+
+        return $found;
+    }
+
+    /**
+     * Membatalkan pemesanan berstatus menunggu bayar dan langsung melepaskan kuncian kursi.
+     *
+     * @return array<string, mixed>
+     */
+    public function cancelPendingBooking(string $bookingCode, int $userId): array
+    {
+        $normalized = strtoupper(trim($bookingCode));
+
+        if ($this->isDatabaseReady()) {
+            $bookingModel = DB::transaction(function () use ($normalized, $userId): Booking {
+                $booking = Booking::query()
+                    ->with(['user', 'match', 'seats.sector'])
+                    ->where('booking_code', $normalized)
+                    ->lockForUpdate()
+                    ->first();
+
+                abort_if($booking === null, 404);
+                abort_if((int) $booking->user_id !== $userId, 403, 'Anda tidak memiliki izin untuk membatalkan pemesanan ini.');
+
+                if ($booking->status !== 'pending') {
+                    throw ValidationException::withMessages([
+                        'booking_code' => 'Hanya pemesanan yang masih menunggu pembayaran yang dapat dibatalkan.',
+                    ]);
+                }
+
+                $booking->update(['status' => 'cancelled']);
+                BookedSeat::query()
+                    ->where('booking_id', $booking->id)
+                    ->update(['is_active' => null]);
+
+                return $booking->fresh(['user', 'match', 'seats.sector']);
+            });
+
+            $formatted = $this->formatDatabaseBooking($bookingModel);
+            $this->rememberSessionBooking($formatted);
+
+            return $formatted;
+        }
+
+        $found = collect($this->getSessionBookings())->firstWhere('booking_code', $normalized);
+        abort_if($found === null, 404);
+        abort_if((int) ($found['user_id'] ?? 0) !== $userId, 403, 'Anda tidak memiliki izin untuk membatalkan pemesanan ini.');
+
+        if (($found['status'] ?? 'pending') !== 'pending') {
+            throw ValidationException::withMessages([
+                'booking_code' => 'Hanya pemesanan yang masih menunggu pembayaran yang dapat dibatalkan.',
+            ]);
+        }
+
+        $found['status'] = 'cancelled';
+        $this->rememberSessionBooking($found);
+
+        return $found;
+    }
+
      * @return list<array<string, mixed>>
      */
     public function getRecentBookings(): array
@@ -399,6 +559,8 @@ class StadiumTicketingService
         }
 
         if ($this->isDatabaseReady()) {
+            $this->expireStaleBookings();
+
             $bookings = Booking::query()
                 ->with(['user', 'match', 'seats.sector'])
                 ->where('user_id', $userId)
@@ -426,6 +588,8 @@ class StadiumTicketingService
      *
      * @return list<array<string, mixed>>
      */
+            $this->expireStaleBookings();
+
     private function getSessionBookings(): array
     {
         $bookings = session()->get('stadium_bookings', []);
@@ -524,7 +688,13 @@ class StadiumTicketingService
             'total_amount' => $booking->total_amount,
             'total_price' => $booking->total_amount,
             'status' => $booking->status,
-            'created_at_label' => $booking->created_at?->format('d M Y · H:i').' WIB',
+            'expires_at' => $booking->expires_at?->toIso8601String(),
+            'expires_at_label' => $booking->expires_at !== null ? $booking->expires_at->format('d M Y · H:i').' WIB' : null,
+            'paid_at' => $booking->paid_at?->toIso8601String(),
+            'paid_at_label' => $booking->paid_at !== null ? $booking->paid_at->format('d M Y · H:i').' WIB' : null,
+            'checked_in_at' => $booking->checked_in_at?->toIso8601String(),
+            'checked_in_at_label' => $booking->checked_in_at !== null ? $booking->checked_in_at->format('d M Y · H:i').' WIB' : null,
+            'created_at_label' => $booking->created_at !== null ? $booking->created_at->format('d M Y · H:i').' WIB' : null,
             'match' => $this->formatMatch($booking->match),
             'sector' => $sectorModel !== null
                 ? self::formatSector($sectorModel, $unitPrice)
