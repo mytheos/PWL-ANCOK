@@ -9,7 +9,7 @@ web
 ## Users
 Penggemar sepak bola (`supporter`) yang membeli tiket stadion dan ingin tahu seperti apa pandangan dari kursinya sebelum membayar. Contoh dalam README: Raka, yang membeli dua tiket derby akhir pekan di Gelora Bung Karno dan membandingkan baris rendah di belakang gawang dengan kursi tinggi di tengah lapangan, termasuk silau matahari sore dan hujan malam.
 
-Audiens kedua adalah petugas pintu masuk (`gate_officer`) yang memverifikasi tiket masuk lewat pemindai QR kamera atau input kode di `/gate/checkin`, serta administrator stadion (`admin`) yang mengelola jadwal laga, harga per sektor, daftar pemesanan, metrik keterisian, dan riwayat check-in di `/admin`.
+Audiens kedua adalah petugas pintu masuk (`gate_officer`) yang memverifikasi tiket per pertandingan lewat kamera, galeri QR, atau pencarian kode tiket lunas di `/gate/checkin`, serta administrator stadion (`admin`) yang mengelola jadwal laga, harga per sektor, daftar pemesanan, metrik keterisian, dan riwayat check-in di `/admin`.
 
 ## Product Purpose
 ticketqu menjual tiket kursi stadion lewat peta sektor 2D dan pratinjau 3D dari kursi yang dipilih. Pembeli memilih laga, sektor, baris, dan kursi, melihat pandangan dari kursi itu pada siang, sore, atau malam dan pada cuaca cerah, mendung, atau hujan, lalu menahan kursi selama 15 menit untuk menyelesaikan pembayaran dan menerima e-tiket ber-QR. Keberhasilan: pembeli yakin dengan kursinya sebelum membayar, dan operator dapat memverifikasi tiket serta memantau okupansi secara akurat.
@@ -25,7 +25,7 @@ Dipakai di browser, di desktop maupun ponsel. Alur suporter: buka beranda landin
 - Mesin 3D dibuat sendiri dengan WebGL murni (`public/js/stadium-3d.js`), tanpa pustaka 3D dan tanpa aset 3D unduhan.
 - Pembayaran hanya simulasi: hold kursi 15 menit dengan konfirmasi/pembatalan langsung tanpa payment gateway eksternal.
 - Basis data mencegah pemesanan ganda lewat transaksi + `lockForUpdate` + kunci unik kursi aktif; hold kedaluwarsa dilepas otomatis.
-- Tiga peran aktif dengan middleware RBAC: `supporter`, `gate_officer` (scan QR kamera & verifikasi tiket), dan `admin` (dasbor metrik, CRUD laga & harga sektor, filter pemesanan, riwayat check-in, pratinjau kursi terjual di `/stadion`).
+- Tiga peran aktif dengan middleware RBAC: `supporter`, `gate_officer` (QR kamera atau galeri, pencarian kode, dan hitungan check-in per pertandingan), dan `admin` (dasbor metrik, CRUD laga & harga sektor, filter pemesanan, riwayat check-in, pratinjau kursi terjual di `/stadion`).
 - Tampilan memakai Bootstrap 5.3 dari CDN tanpa langkah build, ditambah berkas CSS dan JS di `public/`.
 
 ## Brand Commitments

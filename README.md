@@ -34,7 +34,7 @@ ticketqu is for **football supporters and stadium operators who want zero guessw
 > - **True eye-level Seat POV:** Switching sectors, rows (`1–22`), or seat numbers moves the 3D camera directly to that seat's `(x, y, z)` elevation across the lower bowl and overhanging upper tier, surrounded by contoured 3D seats and silver stairway handrails.
 > - **Time-of-day and weather preview:** Toggle **Siang (14:00)**, **Sore (17:30)**, or **Malam (19:30)** with **Cerah**, **Mendung**, or **Hujan** to inspect glare, floodlights, and 3D rain streaks from that exact seat.
 > - **Transactional seat hold & double-booking guard:** Checkout holds seats for **15 minutes** inside a database transaction (`lockForUpdate` plus a unique active seat constraint) before payment confirmation, automatically releasing unpaid holds upon expiry or cancellation.
-> - **End-to-end 3-role workflow:** Role-based access control (`supporter`, `gate_officer`, `admin`) covering ticket booking, QR e-tickets, camera-based gate verification, match/pricing CRUD, and audit logs.
+> - **End-to-end 3-role workflow:** Role-based access control (`supporter`, `gate_officer`, `admin`) covering ticket booking, QR e-tickets, match-scoped gate check-in, match/pricing CRUD, and audit logs.
 
 <img width="1440" alt="ticketqu 3D Seat Point-of-View from Sector 05, Row 6, Seat 3 in Clear Afternoon mode with live 11-vs-11 animated players and crowd" src=".github/assets/pov-day-clear.png" />
 <p align="center"><sub>Live 3D Seat Point-of-View from Sector 05, Row 6, Seat 3: contoured 3D seats, handrails, overhanging upper balcony, crowd, 3D clouds, mini-map inset, and animated 11-vs-11 match demo.</sub></p>
@@ -53,7 +53,7 @@ Every step is "do X, see Y" once the local Laravel server is running at `http://
 | 4 | Click **Sore · 17:30**, **Malam · 19:30**, or **Hujan** | Smooth sky, sun-angle, and floodlight transition, plus falling 3D rain streaks and wet pitch reflections |
 | 5 | Click **Tinjau Stadion** (or the fullscreen icon) | Aerial diorama overview of the entire stadium, park perimeter, trees, and your active sector highlighted in gold |
 | 6 | Sign in as a **Supporter**, click **Pesan Kursi Ini**, then confirm payment on `/pembayaran/{code}` | Seats are held for 15 minutes (`pending`); confirming payment issues a paid e-ticket (`/tiket/TKT-...`) with a real QR code and print layout |
-| 7 | Sign in as **Gate Officer** (`/gate/checkin`). Use **Pindai dengan kamera** or enter a paid ticket's booking code | The app records each scan as `valid`, `already_used`, or `invalid` |
+| 7 | Sign in as **Gate Officer** (`/gate/checkin`). Select a match and scan the QR with the camera or a gallery image. You can also search for a ticket code and select it from the list | The page shows paid and checked-in tickets for that match, counted per seat. Each attempt is recorded as `valid`, `already_used`, or `invalid` |
 | 8 | Sign in as **Admin** (`/admin`) | Sales & occupancy dashboard, match & sector-price CRUD (`/admin/pertandingan`), filterable booking list (`/admin/pemesanan`), check-in audit log (`/admin/check-in`), and sold-seat 3D preview on `/stadion` |
 
 ---
@@ -65,7 +65,7 @@ After running `php artisan migrate --seed`, the following accounts and sample pa
 | Role | Email | Password | Landing Route | Capabilities |
 |---|---|---|---|---|
 | **Supporter** | `suporter@arenatiket.id` | `password` | `/` | Browse 3D seat POV, book 1–4 adjacent seats, confirm/cancel 15-minute payment holds, view & print QR e-tickets (`/tiket`) |
-| **Gate Officer** | `gate@arenatiket.id` | `password` | `/gate/checkin` | Scan QR tickets via camera or enter booking codes, prevent duplicate entry, view daily scan stats & recent logs |
+| **Gate Officer** | `gate@arenatiket.id` | `password` | `/gate/checkin` | Scan QR tickets from the camera or gallery, search match tickets, and view per-match check-in totals and recent logs |
 | **Admin** | `admin@arenatiket.id` | `password` | `/admin` | Monitor revenue & sector occupancy, CRUD matches & per-sector prices, filter bookings & check-in logs, preview sold seats on `/stadion` |
 
 > Open a seeded paid ticket from the supporter's booking history to find its QR code and booking code.
@@ -126,7 +126,7 @@ ticketqu pairs a role-based Laravel 13 ticketing platform with a zero-dependency
 | **Database & Schema** | MySQL / MariaDB, Eloquent ORM, 6 domain migrations | `database/migrations/`, `app/Models/`, `docs/db-erd.html` |
 | **Frontend & Styling** | Blade Templates, Bootstrap 5.3 + Bootstrap Icons (CDN, zero build step) | `resources/views/`, `public/css/arenatiket.css` |
 | **3D Graphics Engine** | Custom Pure WebGL1 + GLSL Shaders + Procedural Canvas Textures | `public/js/stadium-3d.js` |
-| **Client Interactivity** | Vanilla JS (2D SVG map, QR generator, camera QR gate scanner) | `public/js/arenatiket.js`, `public/js/ticket-qr.js`, `public/js/gate-scanner.js` |
+| **Client Interactivity** | Vanilla JS (2D SVG map, QR generator, gate QR scanner and ticket picker) | `public/js/arenatiket.js`, `public/js/ticket-qr.js`, `public/js/gate-scanner.js`, `public/js/gate-ticket-picker.js` |
 | **Quality & CI** | PHPUnit 12 (5 feature suites), Laravel Pint, GitHub Actions | `tests/Feature/`, `.github/workflows/ci.yml` |
 
 ---
@@ -259,7 +259,7 @@ ticketing-booking-system/
 ## Demo limits
 
 - **Simulated payment only**: checkout holds seats for 15 minutes and validates payment method selection (`Transfer Bank Virtual`, `Dompet Digital`, `Kartu Debit atau Kredit`, `Virtual Account`, `QRIS`), then confirms status directly without integrating an external payment gateway.
-- **Camera access.** A supported browser can scan QR codes after the gate officer grants camera permission. Booking codes can also be entered manually.
+- **Camera access.** A supported browser can scan QR codes after the gate officer grants camera permission. Gallery images and the searchable ticket list work without camera access.
 - **Adjacent seats per booking**: supporters can book **1 to 4 adjacent seats** in the same row per transaction.
 - **Procedural 3D geometry**: players, spectators, seats, and clouds are built procedurally in `public/js/stadium-3d.js` using pure WebGL1 so the app requires zero external 3D libraries or model downloads.
 
