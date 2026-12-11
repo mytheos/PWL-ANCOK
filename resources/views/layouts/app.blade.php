@@ -5,8 +5,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="@yield('description', $isAdmin ? 'Panel pengelolaan pertandingan dan pemesanan ArenaTiket.' : 'ArenaTiket: pilih sektor di peta stadion, lihat pandangan 3D dari kursimu, lalu pesan tiket.')">
-    <title>@yield('title', 'ArenaTiket — Tiket stadion dengan pratinjau 3D')</title>
+    <meta name="description" content="@yield('description', $isAdmin ? 'Panel pengelolaan pertandingan dan pemesanan ticketqu.' : 'ticketqu: pilih sektor di peta stadion, lihat pandangan 3D dari kursimu, lalu pesan tiket.')">
+    <title>@yield('title', 'ticketqu - Tiket stadion dengan pratinjau 3D')</title>
 
     {{-- Bootstrap 5.3, Bootstrap Icons, dan font lewat CDN: tanpa langkah build --}}
     <link rel="preconnect" href="https://fonts.bunny.net">
@@ -23,7 +23,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 7.5l8.25-4.5 8.25 4.5v9l-8.25 4.5-8.25-4.5v-9z" />
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 7.5L12 12m0 0l8.25-4.5M12 12v9" />
                 </svg>
-                <span>ArenaTiket</span>
+                <span>ticketqu</span>
             </a>
 
             <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav-menu" aria-controls="nav-menu" aria-expanded="false" aria-label="Buka menu">
@@ -96,7 +96,7 @@
 
     <footer class="border-top no-print py-4 at-text-2 small">
         <div @class(['container d-flex flex-column flex-sm-row justify-content-between gap-2', 'at-admin-container' => $isAdmin])>
-            <span>{{ $isAdmin ? 'ArenaTiket · Panel Admin' : 'ArenaTiket · pilih sektor, lihat pandangan dari kursi, lalu beli' }}</span>
+            <span>{{ $isAdmin ? 'ticketqu · Panel Admin' : 'ticketqu · pilih sektor, lihat pandangan dari kursi, lalu beli' }}</span>
             <span class="d-flex gap-3">
                 @unless($isAdmin)
                     <a class="at-footlink" href="{{ route('ticketing.stadium') }}">Peta stadion</a>

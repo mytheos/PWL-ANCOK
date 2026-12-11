@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $state['activeMatch']['home_team'].' vs '.$state['activeMatch']['away_team'].' — ArenaTiket')
+@section('title', $state['activeMatch']['home_team'].' vs '.$state['activeMatch']['away_team'].' - ticketqu')
 @section('description', $previewOnly ? 'Pratinjau peta stadion dan pandangan 3D dari kursi.' : 'Pilih sektor di peta stadion, lihat pandangan 3D dari kursimu pada siang, sore, atau malam, lalu pesan tiket '.$state['activeMatch']['home_team'].' vs '.$state['activeMatch']['away_team'].'.')
 @section('bookings_count', (string) count($state['recentBookings']))
 

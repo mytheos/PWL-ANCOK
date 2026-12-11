@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'ArenaTiket — Tiket stadion dengan pratinjau kursi tiga dimensi')
+@section('title', 'ticketqu - Tiket stadion dengan pratinjau kursi tiga dimensi')
 @section('description', 'Lihat pandangan nyata dari kursimu di peta dua dimensi dan simulasi tiga dimensi sebelum memesan tiket pertandingan.')
 
 @section('content')
@@ -60,7 +60,7 @@
         </h1>
 
         <p class="at-text-2 mx-auto mb-4" style="max-width: 52ch;">
-            ArenaTiket memadukan peta sektor dua dimensi dengan pratinjau sudut pandang kursi setinggi mata penonton, lengkap dengan contoh siang, sore, dan malam hujan.
+            ticketqu memadukan peta sektor dua dimensi dengan pratinjau sudut pandang kursi setinggi mata penonton, lengkap dengan contoh siang, sore, dan malam hujan.
         </p>
 
         <div class="d-flex flex-wrap justify-content-center align-items-center gap-3">

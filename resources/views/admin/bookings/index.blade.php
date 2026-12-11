@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Daftar Pemesanan - Admin ArenaTiket')
+@section('title', 'Daftar Pemesanan - Admin ticketqu')
 
 @section('admin_heading', 'Daftar Seluruh Pemesanan')
 @section('admin_subtitle', 'Transaksi dan status tiket suporter.')

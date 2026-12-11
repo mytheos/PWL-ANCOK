@@ -1,5 +1,5 @@
 ---
-name: ArenaTiket
+name: ticketqu
 description: Tiket stadion dengan pratinjau 3D dari kursi, dalam ruang kontrol malam pertandingan yang tenang dengan satu aksen emas.
 colors:
   pitch-night: "#0d1017"
@@ -135,13 +135,13 @@ components:
     rounded: "{rounded.card}"
 ---
 
-# Design System: ArenaTiket
+# Design System: ticketqu
 
 ## Overview
 
 **Creative North Star: "The Matchday Control Room"**
 
-ArenaTiket terasa seperti panel di ruang kontrol stadion pada malam pertandingan: gelap, tenang, presisi, dan hangat. Semua permukaan bersemu biru malam dan sunyi, supaya dua hal yang memang menjual produk ini bisa bersuara: peta sektor dan pandangan 3D dari kursi. Hanya dua bagian itu yang boleh berwarna kaya. Selebihnya adalah tinta kapur di atas malam.
+ticketqu terasa seperti panel di ruang kontrol stadion pada malam pertandingan: gelap, tenang, presisi, dan hangat. Semua permukaan bersemu biru malam dan sunyi, supaya dua hal yang memang menjual produk ini bisa bersuara: peta sektor dan pandangan 3D dari kursi. Hanya dua bagian itu yang boleh berwarna kaya. Selebihnya adalah tinta kapur di atas malam.
 
 Emas dipakai sedikit. Ia menandai satu hal pada satu waktu: kursi atau sektor yang sedang dipilih, aksi bayar, dan angka yang paling penting. Kepadatan sedang: kartu lega, jarak mengikuti grid 4px, dan informasi dikelompokkan menurut langkah (peta, rincian kursi, pandangan 3D). Teks memakai kalimat biasa, tanpa huruf kapital berjarak lebar.
 

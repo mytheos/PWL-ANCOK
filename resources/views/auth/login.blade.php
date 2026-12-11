@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Masuk akun — ArenaTiket')
+@section('title', 'Masuk akun - ticketqu')
 
 @section('content')
 <div class="container py-5" style="max-width: 460px">
     <div class="at-card p-4 p-sm-5">
         <div class="mb-4">
             <span class="at-tag at-tag--on mb-2">Akses akun</span>
-            <h1 class="h4 mb-1">Masuk ke ArenaTiket</h1>
+            <h1 class="h4 mb-1">Masuk ke ticketqu</h1>
             <p class="small at-text-2 mb-0">Masuk sebagai suporter, petugas pintu masuk, atau admin.</p>
         </div>
 

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-03T11:26:16Z",
-  "title": "Design System: ArenaTiket",
+  "title": "Design System: ticketqu",
   "extensions": {
     "colorMeta": {
       "pitch-night": {
@@ -299,7 +299,7 @@
       "kind": "nav",
       "refersTo": null,
       "description": "Logo, tautan, dan satu tombol tenang dengan hitungan tiket.",
-      "html": "<nav class=\"ds-nav\"><span class=\"ds-brand\">ArenaTiket</span><span class=\"ds-links\"><a>Jadwal laga</a><a>Peta dan kursi</a><a>Pandangan 3D</a></span><button class=\"ds-count-btn\">Tiket saya <span>3</span></button></nav>",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-brand\">ticketqu</span><span class=\"ds-links\"><a>Jadwal laga</a><a>Peta dan kursi</a><a>Pandangan 3D</a></span><button class=\"ds-count-btn\">Tiket saya <span>3</span></button></nav>",
       "css": ".ds-nav{display:flex;align-items:center;gap:24px;background:rgba(13,16,23,.94);border-bottom:1px solid rgba(232,235,240,.09);padding:12px 16px;font-family:'Instrument Sans',system-ui,sans-serif;color:#e8ebf0}.ds-brand{font-weight:500;font-size:17px;margin-right:auto}.ds-links{display:flex;gap:4px}.ds-links a{color:#a3acbb;padding:8px 12px;border-radius:8px;transition:color 160ms cubic-bezier(0.22, 1, 0.36, 1),background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);cursor:pointer}.ds-links a:hover{color:#e8ebf0;background:#1b212d}.ds-count-btn{background:transparent;color:#e8ebf0;border:1px solid rgba(232,235,240,.09);border-radius:8px;padding:4px 12px;font:500 14px 'Instrument Sans',sans-serif}.ds-count-btn span{margin-left:8px;padding:0 6px;border-radius:6px;background:#1b212d;font:400 12px 'JetBrains Mono',monospace}"
     },
     {
@@ -313,7 +313,7 @@
   ],
   "narrative": {
     "northStar": "The Matchday Control Room",
-    "overview": "ArenaTiket terasa seperti panel di ruang kontrol stadion pada malam pertandingan: gelap, tenang, presisi, dan hangat. Hanya peta sektor dan pandangan 3D yang boleh berwarna kaya; selebihnya adalah tinta kapur di atas malam. Emas menandai satu hal pada satu waktu.",
+    "overview": "ticketqu terasa seperti panel di ruang kontrol stadion pada malam pertandingan: gelap, tenang, presisi, dan hangat. Hanya peta sektor dan pandangan 3D yang boleh berwarna kaya; selebihnya adalah tinta kapur di atas malam. Emas menandai satu hal pada satu waktu.",
     "keyCharacteristics": [
       "Permukaan gelap bersemu biru, tiga lapis: latar, kartu, dan elemen terangkat.",
       "Satu aksen emas, dipakai jarang.",

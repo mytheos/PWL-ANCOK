@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Halaman tidak ditemukan — ArenaTiket')
+@section('title', 'Halaman tidak ditemukan - ticketqu')
 
 @section('content')
 <div class="container py-5" style="max-width: 520px">

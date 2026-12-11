@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', ($isEdit ? 'Ubah Jadwal Pertandingan' : 'Tambah Jadwal Pertandingan').' - Admin ArenaTiket')
+@section('title', ($isEdit ? 'Ubah Jadwal Pertandingan' : 'Tambah Jadwal Pertandingan').' - Admin ticketqu')
 
 @section('admin_heading', $isEdit ? 'Ubah Jadwal & Harga Sektor' : 'Tambah Pertandingan')
 @section('admin_subtitle', $isEdit ? "Mengubah {$match->home_team} vs {$match->away_team}" : 'Isi jadwal dan harga per sektor.')

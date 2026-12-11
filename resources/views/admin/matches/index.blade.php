@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Kelola Jadwal Pertandingan - Admin ArenaTiket')
+@section('title', 'Kelola Jadwal Pertandingan - Admin ticketqu')
 
 @section('admin_heading', 'Kelola Jadwal & Harga Sektor')
 @section('admin_subtitle', 'Atur jadwal dan tarif per sektor.')

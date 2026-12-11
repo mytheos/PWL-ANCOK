@@ -1,4 +1,4 @@
-# Alur Sistem ArenaTiket
+# Alur Sistem ticketqu
 
 Catatan cara kerja aplikasi dari sisi pengguna sampai ke database.
 Sumber: `routes/web.php`, controller, dan `StadiumTicketingService` di branch `main` (commit `58c84d2`).

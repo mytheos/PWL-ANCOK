@@ -17,8 +17,8 @@ class AuthAndRbacTest extends TestCase
     public function test_guests_can_view_auth_pages_and_are_redirected_from_protected_routes(): void
     {
         $this->get(route('ticketing.index'))->assertOk();
-        $this->get(route('login'))->assertOk()->assertSee('Masuk ke ArenaTiket');
-        $this->get(route('register'))->assertOk()->assertSee('Buat akun ArenaTiket');
+        $this->get(route('login'))->assertOk()->assertSee('Masuk ke ticketqu');
+        $this->get(route('register'))->assertOk()->assertSee('Buat akun ticketqu');
 
         $this->get(route('admin.dashboard'))->assertRedirect(route('login'));
         $this->get(route('gate.index'))->assertRedirect(route('login'));

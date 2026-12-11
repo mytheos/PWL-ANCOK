@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Riwayat tiket — ArenaTiket')
+@section('title', 'Riwayat tiket - ticketqu')
 @section('bookings_count', (string) count($bookings))
 
 @section('content')

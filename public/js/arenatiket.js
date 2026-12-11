@@ -1,5 +1,5 @@
 /**
- * ArenaTiket — logika halaman pemesanan (peta sektor, pilihan kursi, pandangan 3D, checkout).
+ * ticketqu - logika halaman pemesanan (peta sektor, pilihan kursi, pandangan 3D, checkout).
  * Dimuat sebagai modul biasa (<script type="module">) tanpa langkah build.
  */
 import { Stadium3DViewer } from './stadium-3d.js';

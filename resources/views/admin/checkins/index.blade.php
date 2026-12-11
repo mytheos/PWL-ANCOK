@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Riwayat Check-in - Admin ArenaTiket')
+@section('title', 'Riwayat Check-in - Admin ticketqu')
 
 @section('admin_heading', 'Riwayat Check-in Gerbang')
 @section('admin_subtitle', 'Setiap pemindaian tiket oleh petugas, termasuk yang ditolak.')

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Gate Check-in Petugas - ArenaTiket')
+@section('title', 'Gate Check-in Petugas - ticketqu')
 
 @section('content')
 @php

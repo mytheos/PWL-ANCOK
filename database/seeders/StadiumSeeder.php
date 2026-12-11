@@ -41,7 +41,7 @@ class StadiumSeeder extends Seeder
         User::query()->updateOrCreate(
             ['email' => 'admin@arenatiket.id'],
             [
-                'name' => 'Admin ArenaTiket',
+                'name' => 'Admin ticketqu',
                 'phone' => '081234567892',
                 'password' => Hash::make('password'),
                 'role' => 'admin',

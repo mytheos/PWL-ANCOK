@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Dasbor Admin - ArenaTiket')
+@section('title', 'Dasbor Admin - ticketqu')
 
 @section('admin_heading', 'Dasbor Pengelola Stadion')
 @section('admin_subtitle', 'Penjualan, okupansi, dan check-in.')

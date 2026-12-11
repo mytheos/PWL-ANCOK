@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Daftar akun suporter — ArenaTiket')
+@section('title', 'Daftar akun suporter - ticketqu')
 
 @section('content')
 <div class="container py-5" style="max-width: 480px">
     <div class="at-card p-4 p-sm-5">
         <div class="mb-4">
             <span class="at-tag at-tag--on mb-2">Pendaftaran suporter</span>
-            <h1 class="h4 mb-1">Buat akun ArenaTiket</h1>
+            <h1 class="h4 mb-1">Buat akun ticketqu</h1>
             <p class="small at-text-2 mb-0">Daftar sekali untuk memesan kursi dan menyimpan seluruh e-tiketmu.</p>
         </div>
 

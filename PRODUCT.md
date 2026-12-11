@@ -12,10 +12,10 @@ Penggemar sepak bola (`supporter`) yang membeli tiket stadion dan ingin tahu sep
 Audiens kedua adalah petugas pintu masuk (`gate_officer`) yang memverifikasi tiket masuk lewat pemindai QR kamera atau input kode di `/gate/checkin`, serta administrator stadion (`admin`) yang mengelola jadwal laga, harga per sektor, daftar pemesanan, metrik keterisian, dan riwayat check-in di `/admin`.
 
 ## Product Purpose
-ArenaTiket menjual tiket kursi stadion lewat peta sektor 2D dan pratinjau 3D dari kursi yang dipilih. Pembeli memilih laga, sektor, baris, dan kursi, melihat pandangan dari kursi itu pada siang, sore, atau malam dan pada cuaca cerah, mendung, atau hujan, lalu menahan kursi selama 15 menit untuk menyelesaikan pembayaran dan menerima e-tiket ber-QR. Keberhasilan: pembeli yakin dengan kursinya sebelum membayar, dan operator dapat memverifikasi tiket serta memantau okupansi secara akurat.
+ticketqu menjual tiket kursi stadion lewat peta sektor 2D dan pratinjau 3D dari kursi yang dipilih. Pembeli memilih laga, sektor, baris, dan kursi, melihat pandangan dari kursi itu pada siang, sore, atau malam dan pada cuaca cerah, mendung, atau hujan, lalu menahan kursi selama 15 menit untuk menyelesaikan pembayaran dan menerima e-tiket ber-QR. Keberhasilan: pembeli yakin dengan kursinya sebelum membayar, dan operator dapat memverifikasi tiket serta memantau okupansi secara akurat.
 
 ## Positioning
-Situs tiket lain menampilkan oval datar bernama "Sektor 05", harga, dan pilihan nomor baris. ArenaTiket menaruh kamera tepat di posisi kursi, sehingga tinggi, atap, pagar, dan cahaya terlihat sebelum membeli. Peta 2D dan stadion 3D memakai kontur yang sama.
+Situs tiket lain menampilkan oval datar bernama "Sektor 05", harga, dan pilihan nomor baris. ticketqu menaruh kamera tepat di posisi kursi, sehingga tinggi, atap, pagar, dan cahaya terlihat sebelum membeli. Peta 2D dan stadion 3D memakai kontur yang sama.
 
 ## Operating Context
 Dipakai di browser, di desktop maupun ponsel. Alur suporter: buka beranda landing, masuk/daftar, pilih laga di `/stadion`, pilih sektor di peta, pilih baris dan kursi, tinjau 3D, checkout (hold 15 menit), konfirmasi pembayaran, terima e-tiket QR yang bisa dicetak dan dipindai petugas di gerbang. Antarmuka berbahasa Indonesia. Proyek ini tugas kuliah PWL yang dinilai lewat demo dan presentasi.
@@ -29,7 +29,7 @@ Dipakai di browser, di desktop maupun ponsel. Alur suporter: buka beranda landin
 - Tampilan memakai Bootstrap 5.3 dari CDN tanpa langkah build, ditambah berkas CSS dan JS di `public/`.
 
 ## Brand Commitments
-Nama produk tetap "ArenaTiket". Logo boleh digambar ulang dan tidak wajib mengikuti `.github/assets/arenatiket-mark.svg`. Tidak ada warna atau huruf merek yang mengikat.
+Nama produk tetap "ticketqu". Logo boleh digambar ulang dan tidak wajib mengikuti `.github/assets/arenatiket-mark.svg`. Tidak ada warna atau huruf merek yang mengikat.
 
 ## Evidence on Hand
 README dengan tujuh tangkapan layar di `.github/assets/` (peta, tiga pandangan 3D, tinjauan stadion, e-tiket), dokumentasi alur sistem (`docs/alur-sistem.md`), ERD (`docs/db-erd.html`), dan `PRD-ArenaTiket.pdf`. Tidak ada testimoni, data pengguna, jumlah penjualan, atau harga resmi; jangan mengarangnya. Harga sektor (Rp 175.000 sampai Rp 850.000) adalah data contoh.
