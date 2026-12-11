@@ -118,7 +118,7 @@ class RoleFeaturesTest extends TestCase
         $match = StadiumMatch::query()->where('slug', 'persija-vs-persib')->firstOrFail();
         $freeSeat = $this->findFreeSeatNumber($match->id, '05', 19);
 
-        $createResponse = $this->actingAs($supporter)->postJson(route('bookings.store'), [
+        $payload = [
             'match_slug' => 'persija-vs-persib',
             'sector_code' => '05',
             'row_number' => 19,
@@ -128,7 +128,8 @@ class RoleFeaturesTest extends TestCase
             'buyer_email' => $supporter->email,
             'buyer_phone' => $supporter->phone,
             'payment_method' => 'QRIS',
-        ])->assertCreated();
+        ];
+        $createResponse = $this->actingAs($supporter)->postJson(route('bookings.store'), $payload)->assertCreated();
 
         $bookingCode = (string) $createResponse->json('booking.booking_code');
 
@@ -144,6 +145,10 @@ class RoleFeaturesTest extends TestCase
             'booking_id' => Booking::query()->where('booking_code', $bookingCode)->value('id'),
             'is_active' => null,
         ]);
+
+        $this->get(route('ticketing.stadium', ['pertandingan' => $match->slug]))
+            ->assertViewHas('state.occupiedSeats', ['05-19-14' => true]);
+        $this->postJson(route('bookings.store'), $payload)->assertCreated();
     }
 
     public function test_gate_officer_checkin_validates_paid_ticket_rejects_rescan_and_rejects_invalid(): void

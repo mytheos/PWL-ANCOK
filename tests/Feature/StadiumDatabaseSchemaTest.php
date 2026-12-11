@@ -150,6 +150,54 @@ class StadiumDatabaseSchemaTest extends TestCase
         }
     }
 
+    public function test_database_seat_map_and_checkout_follow_paid_and_active_pending_bookings(): void
+    {
+        $this->seed(StadiumSeeder::class);
+
+        $match = StadiumMatch::query()->where('slug', 'persija-vs-persib')->firstOrFail();
+        $supporter = User::query()->where('role', 'supporter')->firstOrFail();
+        $seat = StadiumCatalogData::initialOccupiedSeats($match->id)[0];
+        $seatKey = "{$seat['sector_code']}-{$seat['row_number']}-{$seat['seat_number']}";
+        $stadium = route('ticketing.stadium', ['pertandingan' => $match->slug]);
+        $payload = $seat + [
+            'match_slug' => $match->slug,
+            'ticket_count' => 1,
+            'buyer_name' => $supporter->name,
+            'buyer_email' => $supporter->email,
+            'buyer_phone' => $supporter->phone,
+            'payment_method' => 'QRIS',
+        ];
+        $paidSeats = ['05-19-14' => true];
+
+        $this->actingAs($supporter)->get($stadium)
+            ->assertOk()
+            ->assertViewHas('state.occupiedSeats', $paidSeats);
+
+        $this->postJson(route('bookings.store'), array_replace($payload, [
+            'sector_code' => '05', 'row_number' => 19, 'seat_number' => 14,
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['seat_number']);
+
+        $bookingCode = $this->postJson(route('bookings.store'), $payload)
+            ->assertCreated()
+            ->assertJsonPath('booking.status', 'pending')
+            ->json('booking.booking_code');
+
+        $this->get($stadium)->assertViewHas(
+            'state.occupiedSeats',
+            fn (array $seats): bool => count($seats) === 2 && isset($seats[$seatKey], $seats['05-19-14']),
+        );
+        $this->postJson(route('bookings.store'), $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['seat_number']);
+
+        $booking = Booking::query()->where('booking_code', $bookingCode)->firstOrFail();
+        $booking->update(['expires_at' => now()->subSecond()]);
+
+        $this->get($stadium)->assertViewHas('state.occupiedSeats', $paidSeats);
+        $this->assertSame('expired', $booking->fresh()->status);
+        $this->postJson(route('bookings.store'), $payload)->assertCreated();
+    }
+
     public function test_checkin_logs_support_valid_and_invalid_audit_records(): void
     {
         $this->seed(StadiumSeeder::class);

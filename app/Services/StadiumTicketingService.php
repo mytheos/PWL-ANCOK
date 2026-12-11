@@ -46,25 +46,29 @@ class StadiumTicketingService
      */
     public function expireStaleBookings(?int $matchId = null): int
     {
-        $expiredIds = Booking::query()
-            ->when($matchId !== null, static fn ($query) => $query->where('match_id', $matchId))
-            ->where('status', 'pending')
-            ->where('expires_at', '<=', now())
-            ->pluck('id');
+        return DB::transaction(function () use ($matchId): int {
+            $expiredIds = Booking::query()
+                ->when($matchId !== null, static fn ($query) => $query->where('match_id', $matchId))
+                ->where('status', 'pending')
+                ->where('expires_at', '<=', now())
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->pluck('id');
 
-        if ($expiredIds->isEmpty()) {
-            return 0;
-        }
+            if ($expiredIds->isEmpty()) {
+                return 0;
+            }
 
-        Booking::query()
-            ->whereIn('id', $expiredIds)
-            ->update(['status' => 'expired']);
+            Booking::query()
+                ->whereIn('id', $expiredIds)
+                ->update(['status' => 'expired']);
 
-        BookedSeat::query()
-            ->whereIn('booking_id', $expiredIds)
-            ->update(['is_active' => null]);
+            BookedSeat::query()
+                ->whereIn('booking_id', $expiredIds)
+                ->update(['is_active' => null]);
 
-        return $expiredIds->count();
+            return $expiredIds->count();
+        });
     }
 
     /**
@@ -125,9 +129,6 @@ class StadiumTicketingService
             } else {
                 $activeModel->load('activeBookedSeats.sector');
                 $bookedSeats = $activeModel->activeBookedSeats;
-                foreach (StadiumCatalogData::initialOccupiedSeats($activeModel->id) as $seat) {
-                    $occupiedSeats[$this->seatKey($seat['sector_code'], $seat['row_number'], $seat['seat_number'])] = true;
-                }
             }
             foreach ($bookedSeats as $bookedSeat) {
                 if ($bookedSeat->sector === null) {
@@ -288,6 +289,12 @@ class StadiumTicketingService
                         ->lockForUpdate()
                         ->firstOrFail();
 
+                    if (! in_array($lockedMatch->status, ['upcoming', 'ongoing'], true)) {
+                        throw ValidationException::withMessages([
+                            'match_slug' => 'Pertandingan ini tidak lagi membuka pemesanan tiket.',
+                        ]);
+                    }
+
                     $this->expireStaleBookings($lockedMatch->id);
 
                     $sectorModel = StadiumSector::query()
@@ -420,8 +427,6 @@ class StadiumTicketingService
         $normalized = strtoupper(trim($bookingCode));
 
         if ($this->isDatabaseReady()) {
-            $this->expireStaleBookings();
-
             $bookingModel = DB::transaction(function () use ($normalized, $userId, $paymentMethod): Booking {
                 $booking = Booking::query()
                     ->with(['user', 'match', 'seats.sector'])
@@ -432,14 +437,8 @@ class StadiumTicketingService
                 abort_if($booking === null, 404);
                 abort_if((int) $booking->user_id !== $userId, 403, 'Anda tidak memiliki izin untuk membayar pemesanan ini.');
 
-                if ($booking->status === 'paid') {
+                if (in_array($booking->status, ['paid', 'expired'], true)) {
                     return $booking;
-                }
-
-                if ($booking->status === 'expired') {
-                    throw ValidationException::withMessages([
-                        'booking_code' => 'Batas waktu pembayaran 15 menit telah habis dan kursi sudah dilepaskan.',
-                    ]);
                 }
 
                 if ($booking->status !== 'pending') {
@@ -448,14 +447,28 @@ class StadiumTicketingService
                     ]);
                 }
 
+                $paidAt = now();
+                if ($booking->expires_at !== null && $booking->expires_at->lessThanOrEqualTo($paidAt)) {
+                    $booking->update(['status' => 'expired']);
+                    $booking->seats()->update(['is_active' => null]);
+
+                    return $booking;
+                }
+
                 $booking->update([
                     'status' => 'paid',
-                    'paid_at' => now(),
+                    'paid_at' => $paidAt,
                     'payment_method' => $paymentMethod ?: $booking->payment_method,
                 ]);
 
                 return $booking->fresh(['user', 'match', 'seats.sector']);
             });
+
+            if ($bookingModel->status === 'expired') {
+                throw ValidationException::withMessages([
+                    'booking_code' => 'Batas waktu pembayaran 15 menit telah habis dan kursi sudah dilepaskan.',
+                ]);
+            }
 
             $formatted = $this->formatDatabaseBooking($bookingModel);
             $this->rememberSessionBooking($formatted);
