@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminBookingController;
+use App\Http\Controllers\AdminCheckinController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminMatchController;
 use App\Http\Controllers\AuthController;
@@ -52,4 +53,5 @@ Route::middleware(['auth', 'role:admin'])
             ->names('matches')
             ->parameters(['pertandingan' => 'pertandingan']);
         Route::get('/pemesanan', [AdminBookingController::class, 'index'])->name('bookings.index');
+        Route::get('/check-in', [AdminCheckinController::class, 'index'])->name('checkins.index');
     });

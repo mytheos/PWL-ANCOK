@@ -47,6 +47,10 @@
                                 <a class="nav-link @if(request()->routeIs('admin.bookings.index')) active @endif"
                                    href="{{ route('admin.bookings.index') }}" @if(request()->routeIs('admin.bookings.index')) aria-current="page" @endif>Daftar Pemesanan</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link @if(request()->routeIs('admin.checkins.index')) active @endif"
+                                   href="{{ route('admin.checkins.index') }}" @if(request()->routeIs('admin.checkins.index')) aria-current="page" @endif>Riwayat Check-in</a>
+                            </li>
                         @else
                             <li class="nav-item"><a class="nav-link" href="{{ route('ticketing.stadium') }}#seksi-pertandingan">Jadwal laga</a></li>
                             <li class="nav-item"><a class="nav-link" href="{{ route('ticketing.stadium') }}#seksi-peta">Peta dan kursi</a></li>
