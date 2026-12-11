@@ -285,8 +285,22 @@
                                     <span class="at-fixture-date">{{ $matchItem['kickoff_label'] }}</span>
                                 @endif
                                 <span class="at-fixture-match">
-                                    <strong>{{ $matchItem['home_team'] }} <small>vs</small> {{ $matchItem['away_team'] }}</strong>
-                                    <span>{{ $matchItem['competition'] }}</span>
+                                    <span class="at-fixture-team-pair">
+                                        @foreach(['home', 'away'] as $side)
+                                            <span class="at-fixture-team">
+                                                @if($side === 'away')
+                                                    <span class="at-fixture-versus" aria-hidden="true">vs</span>
+                                                @endif
+                                                @include('ticketing.partials.team-crest', [
+                                                    'teamName' => $matchItem[$side.'_team'],
+                                                    'teamShort' => $matchItem[$side.'_short'],
+                                                    'teamColor' => $matchItem[$side.'_color'],
+                                                ])
+                                                <strong>{{ $matchItem[$side.'_team'] }}</strong>
+                                            </span>
+                                        @endforeach
+                                    </span>
+                                    <span class="at-fixture-competition">{{ $matchItem['competition'] }}</span>
                                 </span>
                                 <span class="at-fixture-venue">
                                     {{ $matchItem['stadium_name'] }}
