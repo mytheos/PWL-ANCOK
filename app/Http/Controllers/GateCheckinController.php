@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\CheckinLog;
+use App\Models\StadiumMatch;
 use App\Services\StadiumTicketingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -19,15 +20,29 @@ class GateCheckinController extends Controller
     ) {}
 
     /** Menampilkan halaman pemeriksaan tiket untuk petugas pintu masuk beserta log terbaru. */
-    public function index(): View
+    public function index(Request $request): View
     {
-        $todayLogs = CheckinLog::query()->whereDate('scanned_at', today());
+        $matches = StadiumMatch::query()
+            ->orderByDesc('is_featured')
+            ->orderBy('kickoff_at')
+            ->get();
 
+        $selectedMatch = $request->has('match_id')
+            ? $matches->firstWhere('id', $request->integer('match_id'))
+            : $matches->first();
+        abort_if($request->has('match_id') && $selectedMatch === null, 404);
+
+        $tickets = $selectedMatch === null
+            ? collect()
+            : $selectedMatch->bookings()
+                ->where('status', 'paid')
+                ->select(['id', 'booking_code', 'checked_in_at'])
+                ->withCount('seats')
+                ->orderBy('booking_code')
+                ->get();
         $stats = [
-            'total' => (clone $todayLogs)->count(),
-            'valid' => (clone $todayLogs)->where('status', 'valid')->count(),
-            'already_used' => (clone $todayLogs)->where('status', 'already_used')->count(),
-            'invalid' => (clone $todayLogs)->where('status', 'invalid')->count(),
+            'total' => $tickets->sum('seats_count'),
+            'checked_in' => $tickets->whereNotNull('checked_in_at')->sum('seats_count'),
         ];
 
         $recentLogs = CheckinLog::query()
@@ -38,6 +53,9 @@ class GateCheckinController extends Controller
             ->get();
 
         return view('gate.checkin', [
+            'matches' => $matches,
+            'selectedMatch' => $selectedMatch,
+            'tickets' => $tickets,
             'stats' => $stats,
             'recentLogs' => $recentLogs,
         ]);
@@ -47,20 +65,24 @@ class GateCheckinController extends Controller
     public function verify(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
+            'match_id' => ['required', 'integer', 'exists:matches,id'],
             'booking_code' => ['required', 'string', 'max:30'],
         ], [
-            'booking_code.required' => 'Masukkan atau pindai kode tiket terlebih dahulu.',
+            'match_id.required' => 'Pilih pertandingan terlebih dahulu.',
+            'booking_code.required' => 'Pilih tiket atau pindai QR terlebih dahulu.',
         ]);
 
-        $this->ticketingService->expireStaleBookings();
+        $matchId = (int) $validated['match_id'];
+        $this->ticketingService->expireStaleBookings($matchId);
 
         $code = strtoupper(trim($validated['booking_code']));
         $officerId = (int) auth()->id();
 
-        $result = DB::transaction(function () use ($code, $officerId): array {
+        $result = DB::transaction(function () use ($code, $matchId, $officerId): array {
             $booking = Booking::query()
                 ->with(['user', 'match', 'seats.sector'])
                 ->where('booking_code', $code)
+                ->where('match_id', $matchId)
                 ->lockForUpdate()
                 ->first();
 
@@ -72,14 +94,14 @@ class GateCheckinController extends Controller
                     'officer_id' => $officerId,
                     'scanned_code' => $code,
                     'status' => 'invalid',
-                    'notes' => 'Kode tiket tidak ditemukan di sistem.',
+                    'notes' => 'Kode tiket tidak ditemukan untuk pertandingan yang dipilih.',
                     'scanned_at' => $scannedAt,
                 ]);
 
                 return [
                     'status' => 'invalid',
                     'title' => 'Tidak Valid',
-                    'message' => "Kode {$code} tidak terdaftar di sistem ArenaTiket.",
+                    'message' => "Kode {$code} tidak terdaftar untuk pertandingan yang dipilih.",
                     'scanned_code' => $code,
                     'booking' => null,
                 ];
@@ -159,7 +181,7 @@ class GateCheckinController extends Controller
         }
 
         return redirect()
-            ->route('gate.index')
+            ->route('gate.index', ['match_id' => $matchId])
             ->with('checkin_result', $result);
     }
 

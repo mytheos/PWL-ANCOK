@@ -821,7 +821,11 @@ dialog.at-dialog::backdrop {
     box-shadow: none;
 }
 
-/* ---------- Pemindai kamera petugas gerbang ---------- */
+/* ---------- Check-in petugas gerbang ---------- */
+.at-gate {
+    max-width: 960px;
+}
+
 .at-scan__frame {
     position: relative;
     max-width: 420px;

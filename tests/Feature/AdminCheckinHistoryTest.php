@@ -37,11 +37,13 @@ class AdminCheckinHistoryTest extends TestCase
 
         $admin = User::query()->where('role', 'admin')->firstOrFail();
         $officer = User::query()->where('role', 'gate_officer')->firstOrFail();
-        $paidCode = Booking::query()->where('status', 'paid')->firstOrFail()->booking_code;
+        $booking = Booking::query()->where('status', 'paid')->firstOrFail();
+        $paidCode = $booking->booking_code;
+        $matchSelection = ['match_id' => $booking->match_id];
 
-        $this->actingAs($officer)->post(route('gate.verify'), ['booking_code' => $paidCode]);
-        $this->actingAs($officer)->post(route('gate.verify'), ['booking_code' => $paidCode]);
-        $this->actingAs($officer)->post(route('gate.verify'), ['booking_code' => 'TKT-NOPE99']);
+        $this->actingAs($officer)->post(route('gate.verify'), $matchSelection + ['booking_code' => $paidCode]);
+        $this->post(route('gate.verify'), $matchSelection + ['booking_code' => $paidCode]);
+        $this->post(route('gate.verify'), $matchSelection + ['booking_code' => 'TKT-NOPE99']);
 
         $this->assertSame(3, CheckinLog::query()->count());
 

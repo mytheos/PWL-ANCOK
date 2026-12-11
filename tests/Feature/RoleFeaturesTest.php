@@ -153,7 +153,12 @@ class RoleFeaturesTest extends TestCase
         $officer = User::query()->where('role', 'gate_officer')->firstOrFail();
         $supporter = User::query()->where('role', 'supporter')->firstOrFail();
         $paidBooking = Booking::query()->where('status', 'paid')->firstOrFail();
-        $match = StadiumMatch::query()->firstOrFail();
+        $match = $paidBooking->match;
+        $otherBooking = Booking::query()->where('status', 'paid')->where('match_id', '!=', $match->id)->firstOrFail();
+        $secondSeat = $paidBooking->seats()->firstOrFail()->replicate();
+        $secondSeat->seat_number++;
+        $secondSeat->save();
+        $matchSelection = ['match_id' => $match->id];
 
         $pendingBooking = Booking::query()->create([
             'booking_code' => 'TKT-UNPAID',
@@ -165,34 +170,48 @@ class RoleFeaturesTest extends TestCase
             'expires_at' => now()->addMinutes(10),
         ]);
 
-        // 1. Valid paid ticket passes first scan.
         $this->actingAs($officer)
-            ->post(route('gate.verify'), ['booking_code' => strtolower($paidBooking->booking_code)])
-            ->assertRedirect(route('gate.index'))
+            ->get(route('gate.index', $matchSelection))
+            ->assertOk()
+            ->assertViewHas('stats', ['total' => 2, 'checked_in' => 0])
+            ->assertSee($paidBooking->booking_code)
+            ->assertDontSee($otherBooking->booking_code)
+            ->assertDontSee($pendingBooking->booking_code);
+
+        $this->post(route('gate.verify'), $matchSelection + ['booking_code' => strtolower($paidBooking->booking_code)])
+            ->assertRedirect(route('gate.index', $matchSelection))
             ->assertSessionHas('checkin_result.status', 'valid');
 
         $paidBooking->refresh();
         $this->assertNotNull($paidBooking->checked_in_at);
+        $this->get(route('gate.index', $matchSelection))
+            ->assertViewHas('stats', ['total' => 2, 'checked_in' => 2]);
 
         // 2. Second scan of same ticket returns already_used.
         $this->actingAs($officer)
-            ->post(route('gate.verify'), ['booking_code' => $paidBooking->booking_code])
-            ->assertRedirect(route('gate.index'))
+            ->post(route('gate.verify'), $matchSelection + ['booking_code' => $paidBooking->booking_code])
+            ->assertRedirect(route('gate.index', $matchSelection))
             ->assertSessionHas('checkin_result.status', 'already_used');
 
         // 3. Pending (unpaid) ticket returns invalid.
         $this->actingAs($officer)
-            ->post(route('gate.verify'), ['booking_code' => $pendingBooking->booking_code])
-            ->assertRedirect(route('gate.index'))
+            ->post(route('gate.verify'), $matchSelection + ['booking_code' => $pendingBooking->booking_code])
+            ->assertRedirect(route('gate.index', $matchSelection))
             ->assertSessionHas('checkin_result.status', 'invalid');
 
         // 4. Unknown ticket code returns invalid with null booking_id.
         $this->actingAs($officer)
-            ->post(route('gate.verify'), ['booking_code' => 'TKT-PALSU9'])
-            ->assertRedirect(route('gate.index'))
+            ->post(route('gate.verify'), $matchSelection + ['booking_code' => 'TKT-PALSU9'])
+            ->assertRedirect(route('gate.index', $matchSelection))
             ->assertSessionHas('checkin_result.status', 'invalid');
 
-        $this->assertSame(4, CheckinLog::query()->count());
+        $this->postJson(route('gate.verify'), $matchSelection + ['booking_code' => $otherBooking->booking_code])
+            ->assertUnprocessable()
+            ->assertJsonPath('status', 'invalid')
+            ->assertJsonPath('booking', null);
+        $this->assertNull($otherBooking->fresh()->checked_in_at);
+
+        $this->assertSame(5, CheckinLog::query()->count());
 
         // Non-gate roles cannot post to gate.verify.
         $this->actingAs($supporter)
