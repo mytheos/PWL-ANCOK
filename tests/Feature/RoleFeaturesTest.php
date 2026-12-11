@@ -293,6 +293,8 @@ class RoleFeaturesTest extends TestCase
         foreach ($sectors as $sector) {
             $sectorPrices[$sector->id] = $sector->code === '05' ? 600000 : $sector->default_price;
         }
+        $sector06 = $sectors->firstWhere('code', '06');
+        $sectorPrices[$sector06->id] = 710000;
 
         $this->actingAs($admin)
             ->post(route('admin.matches.store'), [
@@ -326,8 +328,6 @@ class RoleFeaturesTest extends TestCase
 
         // Update sector 05 price and verify it updates.
         $sector05 = $sectors->firstWhere('code', '05');
-        $sectorPrices[$sector05->id] = 725000;
-
         $this->actingAs($admin)
             ->put(route('admin.matches.update', $createdMatch), [
                 'home_team' => 'Persebaya Surabaya',
@@ -343,7 +343,7 @@ class RoleFeaturesTest extends TestCase
                 'kickoff_label' => 'Min, 20 Des 2026 · 19:30 WIB',
                 'status' => 'upcoming',
                 'is_featured' => '0',
-                'sector_prices' => $sectorPrices,
+                'sector_prices' => [$sector05->id => 725000],
             ])
             ->assertRedirect(route('admin.matches.index'));
 
@@ -351,6 +351,11 @@ class RoleFeaturesTest extends TestCase
             'match_id' => $createdMatch->id,
             'sector_id' => $sector05->id,
             'price' => 725000,
+        ]);
+        $this->assertDatabaseHas('match_sector_prices', [
+            'match_id' => $createdMatch->id,
+            'sector_id' => $sector06->id,
+            'price' => 710000,
         ]);
 
         // Match with existing bookings cannot be deleted.

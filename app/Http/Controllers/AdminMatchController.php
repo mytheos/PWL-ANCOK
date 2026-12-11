@@ -156,7 +156,9 @@ class AdminMatchController extends Controller
             ]);
 
             foreach ($sectors as $sector) {
-                $price = (int) ($validated['sector_prices'][$sector->id] ?? $sector->default_price);
+                if (! array_key_exists($sector->id, $validated['sector_prices'])) {
+                    continue;
+                }
 
                 MatchSectorPrice::query()->updateOrCreate(
                     [
@@ -164,7 +166,7 @@ class AdminMatchController extends Controller
                         'sector_id' => $sector->id,
                     ],
                     [
-                        'price' => $price,
+                        'price' => (int) $validated['sector_prices'][$sector->id],
                     ],
                 );
             }
