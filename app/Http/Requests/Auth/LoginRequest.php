@@ -6,6 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class LoginRequest extends FormRequest
 {
+    /** Formulir login terbuka untuk tamu; pembatasan akses sudah ditangani middleware guest di route. */
     public function authorize(): bool
     {
         return true;

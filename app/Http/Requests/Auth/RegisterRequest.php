@@ -6,6 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class RegisterRequest extends FormRequest
 {
+    /** Formulir pendaftaran terbuka untuk tamu; pembatasan akses sudah ditangani middleware guest di route. */
     public function authorize(): bool
     {
         return true;

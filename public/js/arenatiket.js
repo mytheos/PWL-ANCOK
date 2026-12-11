@@ -812,6 +812,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    /** Menyetel sektor, baris, dan kursi aktif dari kunci kursi terjual (format sektor-baris-kursi) agar 3D bisa menunjukkannya. */
     function setSoldSeat(seatKey) {
         const [sectorCode, rowNumber, seatNumber] = seatKey.split('-');
         uiState.selectedSectorCode = sectorCode;

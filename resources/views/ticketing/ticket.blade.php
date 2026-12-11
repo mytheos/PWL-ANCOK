@@ -74,21 +74,17 @@
                 </div>
             </div>
 
-            {{-- Pola batang dihasilkan dari hash kode pemesanan, sehingga selalu sama untuk kode yang sama --}}
+            {{-- QR sungguhan dari kode pemesanan (ticket-qr.js); petugas gerbang memindainya dengan kamera --}}
             <div class="text-center">
-                <div class="at-barcode" aria-hidden="true">
-                    @foreach(str_split(sha1($booking['booking_code'])) as $idx => $hex)
-                        @php
-                            $val = hexdec($hex);
-                            $w = ($val % 3) + 1;
-                            $h = 28 + (($val + $idx) % 18);
-                        @endphp
-                        <span style="width: {{ $w * 2 }}px; height: {{ $h }}px"></span>
-                    @endforeach
-                </div>
+                <div id="ticket-qr" class="at-qr" data-code="{{ $booking['booking_code'] }}"></div>
                 <p class="mt-2 mb-0 small at-mono at-muted">{{ $booking['booking_code'] }}</p>
             </div>
         </div>
     </article>
 </div>
 @endsection
+
+@push('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+    <script src="{{ asset('js/ticket-qr.js') }}" defer></script>
+@endpush
