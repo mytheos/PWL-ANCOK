@@ -44,16 +44,19 @@ class User extends Authenticatable
         return $this->hasMany(CheckinLog::class, 'officer_id');
     }
 
+    /** Benar bila pengguna berperan admin (kelola laga, harga, dan riwayat). */
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
     }
 
+    /** Benar bila pengguna berperan petugas gerbang (validasi tiket di pintu masuk). */
     public function isGateOfficer(): bool
     {
         return $this->role === 'gate_officer';
     }
 
+    /** Benar bila pengguna berperan suporter (memesan dan membayar tiket). */
     public function isSupporter(): bool
     {
         return $this->role === 'supporter';

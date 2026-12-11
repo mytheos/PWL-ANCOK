@@ -194,6 +194,7 @@ class AdminMatchController extends Controller
             ->with('status', "Jadwal pertandingan {$title} berhasil dihapus.");
     }
 
+    /** Membuat slug dari nama kedua tim dan menambah angka (-2, -3, ...) bila slug itu sudah dipakai laga lain. */
     private function generateUniqueSlug(string $homeTeam, string $awayTeam): string
     {
         $base = Str::slug("{$homeTeam} vs {$awayTeam}");
@@ -208,6 +209,7 @@ class AdminMatchController extends Controller
         return $slug;
     }
 
+    /** Memakai label jadwal yang diketik admin, atau menyusun label singkat (hari, tanggal, jam) dari waktu kickoff bila kosong. */
     private function resolveKickoffLabel(?string $inputLabel, Carbon $kickoffAt): string
     {
         $trimmed = trim((string) $inputLabel);
