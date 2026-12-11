@@ -14,7 +14,7 @@
     <img src="https://github.com/mytheos/ticketing-booking-system/actions/workflows/ci.yml/badge.svg" alt="CI Status" />
   </a>
   <img src="https://img.shields.io/badge/FRAMEWORK-LARAVEL%2013-000000?style=flat-square&labelColor=555555" alt="Laravel 13" />
-  <img src="https://img.shields.io/badge/PHP-8.3%2B-627EEA?style=flat-square&labelColor=555555" alt="PHP 8.3+" />
+  <img src="https://img.shields.io/badge/PHP-8.4%2B-627EEA?style=flat-square&labelColor=555555" alt="PHP 8.4+" />
   <img src="https://img.shields.io/badge/3D%20ENGINE-PURE%20WEBGL-F4B728?style=flat-square&labelColor=555555" alt="Pure WebGL" />
   <img src="https://img.shields.io/badge/RBAC-3%20ROLES-0EA5E9?style=flat-square&labelColor=555555" alt="3 RBAC Roles" />
   <img src="https://img.shields.io/badge/STADIUM%20SECTORS-12%20CLICKABLE-000000?style=flat-square&labelColor=555555" alt="12 Clickable Sectors" />
@@ -122,7 +122,7 @@ ArenaTiket pairs a role-based Laravel 13 ticketing platform with a zero-dependen
 
 | Layer | Technology | Where |
 |---|---|---|
-| **Backend & Auth/RBAC** | Laravel 13 (`^13.17`), PHP 8.3+, Role Middleware | `app/Http/Controllers/`, `app/Http/Middleware/`, `app/Services/`, `routes/web.php` |
+| **Backend & Auth/RBAC** | Laravel 13 (`^13.17`), PHP 8.4+, Role Middleware | `app/Http/Controllers/`, `app/Http/Middleware/`, `app/Services/`, `routes/web.php` |
 | **Database & Schema** | SQLite (default) or MySQL/MariaDB, Eloquent ORM, 6 Domain Migrations | `database/migrations/`, `app/Models/`, `docs/db-erd.html` |
 | **Frontend & Styling** | Blade Templates, Bootstrap 5.3 + Bootstrap Icons (CDN, zero build step) | `resources/views/`, `public/css/arenatiket.css` |
 | **3D Graphics Engine** | Custom Pure WebGL1 + GLSL Shaders + Procedural Canvas Textures | `public/js/stadium-3d.js` |
@@ -175,7 +175,7 @@ For a detailed Indonesian walkthrough of the system flow and database ERD, see [
 
 ### Requirements
 
-- **PHP 8.3+** (with `pdo_sqlite` or `pdo_mysql`)
+- **PHP 8.4+** (with `pdo_sqlite` or `pdo_mysql`)
 - **Composer**
 - **MySQL / MariaDB** *(optional — `.env.example` works out of the box with SQLite; no Node.js build step is required for the UI)*
 
