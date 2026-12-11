@@ -255,48 +255,52 @@
     </div>
 </section>
 
-<section id="jadwal-laga" class="at-fixture-schedule py-5" aria-labelledby="jadwal-laga-title">
+<section id="jadwal-laga" class="at-fixture-schedule" aria-labelledby="jadwal-laga-title">
     <div class="container at-fixture-container">
-        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
-            <h2 id="jadwal-laga-title" class="at-fixture-heading mb-0">Jadwal pertandingan</h2>
+        <header class="at-fixture-header">
+            <h2 id="jadwal-laga-title">Jadwal pertandingan</h2>
             <a href="{{ route('login') }}" class="at-fixture-login">Masuk untuk memesan</a>
-        </div>
+        </header>
 
-        <ol class="at-fixture-list list-unstyled mb-0" role="list">
-            @foreach(collect($state['matches'])->sortBy('kickoff_at') as $matchItem)
-                @php
-                    $matchTitle = $matchItem['home_team'].' vs '.$matchItem['away_team'];
-                    [$kickoffDate, $kickoffTime] = array_pad(explode(' · ', $matchItem['kickoff_label'], 2), 2, null);
-                    $kickoffDateTime = \Illuminate\Support\Carbon::parse($matchItem['kickoff_at'])->format('Y-m-d\TH:i');
-                @endphp
-                <li class="at-fixture">
-                    <time class="at-fixture-date" datetime="{{ $kickoffDateTime }}">
-                        <span>{{ $kickoffDate }}</span>
-                        @if($kickoffTime)
-                            <span class="at-fixture-kickoff">{{ $kickoffTime }}</span>
-                        @endif
-                    </time>
-                    <div class="at-fixture-match">
-                        <span class="at-fixture-colors" aria-hidden="true">
-                            <span style="background-color: {{ $matchItem['home_color'] }}"></span>
-                            <span style="background-color: {{ $matchItem['away_color'] }}"></span>
-                        </span>
-                        <div>
-                            <p class="at-fixture-meta mb-1">{{ $matchItem['competition'] }}</p>
-                            <h3 class="at-fixture-title mb-0">{{ $matchTitle }}</h3>
-                        </div>
-                    </div>
-                    <p class="at-fixture-venue mb-0">
-                        {{ $matchItem['stadium_name'] }}
-                        @if($matchItem['city'])<span class="at-fixture-meta">{{ $matchItem['city'] }}</span>@endif
-                    </p>
-                    <a href="{{ route('ticketing.stadium', ['pertandingan' => $matchItem['slug']]) }}"
-                        class="at-fixture-link" aria-label="Tinjau kursi untuk {{ $matchTitle }}">
-                        Tinjau kursi <i class="bi bi-arrow-right" aria-hidden="true"></i>
-                    </a>
-                </li>
-            @endforeach
-        </ol>
+        @forelse(collect($state['matches'])->sortBy('kickoff_at')->groupBy(fn ($match) => substr($match['kickoff_at'] ?? '', 0, 7)) as $month => $fixtures)
+            <div class="at-fixture-group">
+                <h3 class="at-fixture-month">
+                    {{ $month ? \Illuminate\Support\Carbon::parse($month.'-01')->locale('id')->isoFormat('MMMM YYYY') : 'Tanggal menyusul' }}
+                </h3>
+                <ol class="at-fixture-list" role="list">
+                    @foreach($fixtures as $matchItem)
+                        @php
+                            $matchTitle = $matchItem['home_team'].' vs '.$matchItem['away_team'];
+                            $kickoff = $matchItem['kickoff_at'] ? \Illuminate\Support\Carbon::parse($matchItem['kickoff_at'])->locale('id') : null;
+                        @endphp
+                        <li>
+                            <a class="at-fixture-row" href="{{ route('ticketing.stadium', ['pertandingan' => $matchItem['slug']]) }}"
+                                aria-label="Tinjau kursi untuk {{ $matchTitle }}, {{ $matchItem['kickoff_label'] }}">
+                                @if($kickoff)
+                                    <time class="at-fixture-date" datetime="{{ $kickoff->toIso8601String() }}">
+                                        <strong>{{ $kickoff->format('d') }}</strong>
+                                        <span>{{ $kickoff->isoFormat('dddd') }}<br>{{ $kickoff->format('H:i') }} WIB</span>
+                                    </time>
+                                @else
+                                    <span class="at-fixture-date">{{ $matchItem['kickoff_label'] }}</span>
+                                @endif
+                                <span class="at-fixture-match">
+                                    <strong>{{ $matchItem['home_team'] }} <small>vs</small> {{ $matchItem['away_team'] }}</strong>
+                                    <span>{{ $matchItem['competition'] }}</span>
+                                </span>
+                                <span class="at-fixture-venue">
+                                    {{ $matchItem['stadium_name'] }}
+                                    @if($matchItem['city'])<small>{{ $matchItem['city'] }}</small>@endif
+                                </span>
+                                <span class="at-fixture-action">Tinjau kursi <span aria-hidden="true">→</span></span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ol>
+            </div>
+        @empty
+            <p>Belum ada pertandingan terjadwal.</p>
+        @endforelse
     </div>
 </section>
 
