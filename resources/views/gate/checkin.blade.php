@@ -74,6 +74,22 @@
                                     @endforeach
                                 </select>
                             </div>
+                            <div id="gate-ticket-picker" hidden>
+                                <label for="gate-ticket-search" class="form-label">Kode tiket</label>
+                                <div class="position-relative">
+                                    <i class="bi bi-search at-ticket-picker__search" aria-hidden="true"></i>
+                                    <input type="text" id="gate-ticket-search" class="form-control at-form-control at-ticket-picker__input"
+                                        placeholder="Cari atau pilih kode tiket" autocomplete="off" spellcheck="false"
+                                        autocapitalize="characters" role="combobox" aria-autocomplete="list" aria-expanded="false"
+                                        aria-controls="gate-ticket-options" required disabled>
+                                    <i class="bi bi-chevron-down at-ticket-picker__chevron" aria-hidden="true"></i>
+                                    <div id="gate-ticket-popup" class="at-ticket-picker__popup" hidden>
+                                        <ul id="gate-ticket-options" class="m-0 p-0 list-unstyled" role="listbox" aria-label="Kode tiket yang tersedia"></ul>
+                                        <p id="gate-ticket-empty" class="small at-text-2 m-0 p-2" aria-hidden="true"></p>
+                                    </div>
+                                </div>
+                                <span id="gate-ticket-search-status" class="visually-hidden" role="status"></span>
+                            </div>
                         </div>
                         <div class="col-12 col-sm-auto">
                             <button type="submit" class="btn btn-accent w-100">Validasi</button>
@@ -214,6 +230,7 @@
 @endsection
 
 @push('scripts')
+    <script src="{{ asset('js/gate-ticket-picker.js') }}" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" defer></script>
     <script src="{{ asset('js/gate-scanner.js') }}" defer></script>
 @endpush

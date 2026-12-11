@@ -826,6 +826,58 @@ dialog.at-dialog::backdrop {
     max-width: 960px;
 }
 
+.at-ticket-picker__input {
+    padding-inline: 2.25rem;
+}
+
+.at-ticket-picker__search,
+.at-ticket-picker__chevron {
+    position: absolute;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: var(--at-text-2);
+}
+
+.at-ticket-picker__search {
+    inset-inline-start: .75rem;
+}
+
+.at-ticket-picker__chevron {
+    inset-inline-end: .75rem;
+}
+
+.at-ticket-picker__input[aria-expanded="true"] + .at-ticket-picker__chevron {
+    transform: translateY(-50%) rotate(180deg);
+}
+
+.at-ticket-picker__popup {
+    position: absolute;
+    z-index: 3;
+    inset-inline: 0;
+    inset-block-start: calc(100% + .25rem);
+    max-height: min(16rem, 45vh);
+    overflow-y: auto;
+    background: var(--at-bg);
+    border: 1px solid var(--at-line);
+    border-radius: var(--at-radius-sm);
+    box-shadow: var(--bs-box-shadow-sm);
+}
+
+.at-ticket-picker__option {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: .5rem .75rem;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.at-ticket-picker__option:hover,
+.at-ticket-picker__option[aria-selected="true"] {
+    background: var(--at-raised);
+}
+
 .at-scan__frame {
     position: relative;
     max-width: 420px;
