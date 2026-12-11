@@ -68,6 +68,21 @@
                 @error('booking_code')
                     <div class="invalid-feedback d-block">{{ $message }}</div>
                 @enderror
+                <div class="mt-2">
+                    <button type="button" id="scan-open" class="btn btn-quiet btn-sm" aria-expanded="false" aria-controls="scan-panel">
+                        <i class="bi bi-camera me-2" aria-hidden="true"></i>Pindai dengan kamera
+                    </button>
+                </div>
+                <div id="scan-panel" class="at-scan mt-3" hidden>
+                    <div class="at-scan__frame">
+                        <video id="scan-video" playsinline muted aria-label="Tampilan kamera untuk memindai QR tiket"></video>
+                        <span class="at-scan__guide" aria-hidden="true"></span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center gap-3 mt-2">
+                        <p id="scan-status" class="small at-text-2 mb-0" role="status" aria-live="polite"></p>
+                        <button type="button" id="scan-close" class="btn btn-quiet btn-sm">Tutup kamera</button>
+                    </div>
+                </div>
                 <div class="form-text small">Masukkan kode pemesanan berformat <span class="at-mono">TKT-XXXXXX</span> (contoh uji bawaan: <span class="at-mono">TKT-DEMO01</span>).</div>
             </div>
         </form>
@@ -172,3 +187,8 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+    <script src="{{ asset('js/gate-scanner.js') }}" defer></script>
+@endpush
