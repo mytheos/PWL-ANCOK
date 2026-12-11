@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Booking;
 use App\Models\CheckinLog;
 use App\Models\User;
 use Database\Seeders\StadiumSeeder;
@@ -36,9 +37,10 @@ class AdminCheckinHistoryTest extends TestCase
 
         $admin = User::query()->where('role', 'admin')->firstOrFail();
         $officer = User::query()->where('role', 'gate_officer')->firstOrFail();
+        $paidCode = Booking::query()->where('status', 'paid')->firstOrFail()->booking_code;
 
-        $this->actingAs($officer)->post(route('gate.verify'), ['booking_code' => 'TKT-DEMO01']);
-        $this->actingAs($officer)->post(route('gate.verify'), ['booking_code' => 'TKT-DEMO01']);
+        $this->actingAs($officer)->post(route('gate.verify'), ['booking_code' => $paidCode]);
+        $this->actingAs($officer)->post(route('gate.verify'), ['booking_code' => $paidCode]);
         $this->actingAs($officer)->post(route('gate.verify'), ['booking_code' => 'TKT-NOPE99']);
 
         $this->assertSame(3, CheckinLog::query()->count());
@@ -46,21 +48,21 @@ class AdminCheckinHistoryTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.checkins.index'))
             ->assertOk()
-            ->assertSee('TKT-DEMO01')
+            ->assertSee($paidCode)
             ->assertSee('TKT-NOPE99')
             ->assertSee($officer->name);
 
         $this->actingAs($admin)
             ->get(route('admin.checkins.index', ['status' => 'already_used']))
             ->assertOk()
-            ->assertSee('TKT-DEMO01')
+            ->assertSee($paidCode)
             ->assertDontSee('TKT-NOPE99');
 
         $this->actingAs($admin)
             ->get(route('admin.checkins.index', ['q' => 'NOPE99']))
             ->assertOk()
             ->assertSee('TKT-NOPE99')
-            ->assertDontSee('TKT-DEMO01');
+            ->assertDontSee($paidCode);
 
         // Nilai status di luar daftar jatuh ke "semua" dan tidak membuat galat.
         $this->actingAs($admin)
