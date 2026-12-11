@@ -1,8 +1,8 @@
 <p align="center">
-  <img src=".github/assets/arenatiket-mark.svg" alt="ArenaTiket" width="112" />
+  <img src=".github/assets/arenatiket-mark.svg" alt="ticketqu" width="112" />
 </p>
 
-<h1 align="center">ArenaTiket</h1>
+<h1 align="center">ticketqu</h1>
 
 <p align="center">
   <b>Sit in your stadium seat before you buy the ticket.</b><br/>
@@ -26,7 +26,7 @@
 
 ---
 
-ArenaTiket is for **football supporters and stadium operators who want zero guesswork when choosing a seat**: the fan comparing a low row behind the north goal against an elevated midfield seat, the evening matchgoer checking whether sunset glare hits the east stand, the gate officer scanning QR tickets at entry, and the admin monitoring sales, sector occupancy, and check-in logs.
+ticketqu is for **football supporters and stadium operators who want zero guesswork when choosing a seat**: the fan comparing a low row behind the north goal against an elevated midfield seat, the evening matchgoer checking whether sunset glare hits the east stand, the gate officer scanning QR tickets at entry, and the admin monitoring sales, sector occupancy, and check-in logs.
 
 > **Do not buy blind from a 2D sector block. Sit in the seat first.**
 >
@@ -36,12 +36,12 @@ ArenaTiket is for **football supporters and stadium operators who want zero gues
 > - **Transactional seat hold & double-booking guard:** Checkout holds seats for **15 minutes** inside a database transaction (`lockForUpdate` plus a unique active seat constraint) before payment confirmation, automatically releasing unpaid holds upon expiry or cancellation.
 > - **End-to-end 3-role workflow:** Role-based access control (`supporter`, `gate_officer`, `admin`) covering ticket booking, QR e-tickets, camera-based gate verification, match/pricing CRUD, and audit logs.
 
-<img width="1440" alt="ArenaTiket 3D Seat Point-of-View from Sector 05, Row 6, Seat 3 in Clear Afternoon mode with live 11-vs-11 animated players and crowd" src=".github/assets/pov-day-clear.png" />
+<img width="1440" alt="ticketqu 3D Seat Point-of-View from Sector 05, Row 6, Seat 3 in Clear Afternoon mode with live 11-vs-11 animated players and crowd" src=".github/assets/pov-day-clear.png" />
 <p align="center"><sub>Live 3D Seat Point-of-View from Sector 05, Row 6, Seat 3: contoured 3D seats, handrails, overhanging upper balcony, crowd, 3D clouds, mini-map inset, and animated 11-vs-11 match demo.</sub></p>
 
 ---
 
-## Try it in 2 minutes
+## Try the demo
 
 Every step is "do X, see Y" once the local Laravel server is running at `http://127.0.0.1:8000`.
 
@@ -53,7 +53,7 @@ Every step is "do X, see Y" once the local Laravel server is running at `http://
 | 4 | Click **Sore · 17:30**, **Malam · 19:30**, or **Hujan** | Smooth sky, sun-angle, and floodlight transition, plus falling 3D rain streaks and wet pitch reflections |
 | 5 | Click **Tinjau Stadion** (or the fullscreen icon) | Aerial diorama overview of the entire stadium, park perimeter, trees, and your active sector highlighted in gold |
 | 6 | Sign in as a **Supporter**, click **Pesan Kursi Ini**, then confirm payment on `/pembayaran/{code}` | Seats are held for 15 minutes (`pending`); confirming payment issues a paid e-ticket (`/tiket/TKT-...`) with a real QR code and print layout |
-| 7 | Sign in as **Gate Officer** (`/gate/checkin`) and scan/enter a paid ticket code (e.g. `TKT-DEMO01`) | Real-time verification (`valid`, `already_used`, or `invalid`) via camera QR scanner or manual input, recorded in `checkin_logs` |
+| 7 | Sign in as **Gate Officer** (`/gate/checkin`). Use **Pindai dengan kamera** or enter a paid ticket's booking code | The app records each scan as `valid`, `already_used`, or `invalid` |
 | 8 | Sign in as **Admin** (`/admin`) | Sales & occupancy dashboard, match & sector-price CRUD (`/admin/pertandingan`), filterable booking list (`/admin/pemesanan`), check-in audit log (`/admin/check-in`), and sold-seat 3D preview on `/stadion` |
 
 ---
@@ -68,11 +68,11 @@ After running `php artisan migrate --seed`, the following accounts and sample pa
 | **Gate Officer** | `gate@arenatiket.id` | `password` | `/gate/checkin` | Scan QR tickets via camera or enter booking codes, prevent duplicate entry, view daily scan stats & recent logs |
 | **Admin** | `admin@arenatiket.id` | `password` | `/admin` | Monitor revenue & sector occupancy, CRUD matches & per-sector prices, filter bookings & check-in logs, preview sold seats on `/stadion` |
 
-> **Sample paid tickets for testing Gate Check-in:** `TKT-DEMO01`, `TKT-DEMO02`, `TKT-DEMO03` (seeded for the 3 default fixtures).
+> Open a seeded paid ticket from the supporter's booking history to find its QR code and booking code.
 
 ---
 
-## What Makes ArenaTiket Different
+## What Makes ticketqu Different
 
 ### Who This Is For
 
@@ -82,7 +82,7 @@ Raka does not want a static stock photo taken from someone else's row. He wants 
 
 ### The Solution
 
-ArenaTiket pairs a role-based Laravel 13 ticketing platform with a zero-dependency WebGL 3D stadium engine:
+ticketqu pairs a role-based Laravel 13 ticketing platform with a zero-dependency WebGL 3D stadium engine:
 
 1. **Shared contour geometry across 2D and 3D.** `StadiumCatalogData` defines all 12 sectors with continuous angles (`-45°` to `315°`). Both the SVG wedge map (`public/js/arenatiket.js`) and the 3D bowl (`public/js/stadium-3d.js`) evaluate the same `p = 3.4` superellipse contour, so clicking Sector `02` or Sector `11` aligns 1-to-1.
 2. **Eye-level Seat POV with real foreground architecture.** Changing `Sektor`, `Baris`, or `Kursi` moves the damped camera smoothly to `(x, y + 1.42m, z)` inside a two-tier bowl featuring curved 3D seats around your position, silver stairway handrails, an overhanging upper balcony, VIP glass skyboxes, and dark vomitory tunnels.
@@ -94,7 +94,7 @@ ArenaTiket pairs a role-based Laravel 13 ticketing platform with a zero-dependen
 
 ## Visual Tour & Features
 
-<img width="1440" alt="ArenaTiket match hero, fixture switcher, 12-sector top-down stadium map, and sector detail panel" src=".github/assets/stadium-map.png" />
+<img width="1440" alt="ticketqu match hero, fixture switcher, 12-sector top-down stadium map, and sector detail panel" src=".github/assets/stadium-map.png" />
 <p align="center"><sub>Match hero, fixture switcher, interactive 12-sector SVG stadium map with price range filter, and Sector 05 seat availability strip.</sub></p>
 
 - **Interactive Match & Sector Picker**: Filter sectors in real time using the dual-thumb Rupiah price slider (`Rp 175.000`–`Rp 850.000`), choose 1–4 adjacent seats, and click individual seats directly in the row strip.
@@ -113,8 +113,8 @@ ArenaTiket pairs a role-based Laravel 13 ticketing platform with a zero-dependen
 
 - **Printable QR Electronic Ticket & Gate Scanner**: Completing payment generates `/tiket/{bookingCode}` with a real QR code (`public/js/ticket-qr.js`) and print layout, ready to be scanned by a gate officer on `/gate/checkin` (`public/js/gate-scanner.js`).
 
-<img width="1440" alt="Issued Electronic Ticket page with seat details and printable barcode" src=".github/assets/electronic-ticket.png" />
-<p align="center"><sub>Electronic Ticket view: gate, row, seat summary, payment breakdown, and print-ready ticket code.</sub></p>
+<img width="1440" alt="Earlier e-ticket layout with seat and payment details" src=".github/assets/electronic-ticket.png" />
+<p align="center"><sub>E-ticket layout before the QR update. The current ticket uses a scannable QR code.</sub></p>
 
 ---
 
@@ -123,7 +123,7 @@ ArenaTiket pairs a role-based Laravel 13 ticketing platform with a zero-dependen
 | Layer | Technology | Where |
 |---|---|---|
 | **Backend & Auth/RBAC** | Laravel 13 (`^13.17`), PHP 8.4+, Role Middleware | `app/Http/Controllers/`, `app/Http/Middleware/`, `app/Services/`, `routes/web.php` |
-| **Database & Schema** | SQLite (default) or MySQL/MariaDB, Eloquent ORM, 6 Domain Migrations | `database/migrations/`, `app/Models/`, `docs/db-erd.html` |
+| **Database & Schema** | MySQL / MariaDB, Eloquent ORM, 6 domain migrations | `database/migrations/`, `app/Models/`, `docs/db-erd.html` |
 | **Frontend & Styling** | Blade Templates, Bootstrap 5.3 + Bootstrap Icons (CDN, zero build step) | `resources/views/`, `public/css/arenatiket.css` |
 | **3D Graphics Engine** | Custom Pure WebGL1 + GLSL Shaders + Procedural Canvas Textures | `public/js/stadium-3d.js` |
 | **Client Interactivity** | Vanilla JS (2D SVG map, QR generator, camera QR gate scanner) | `public/js/arenatiket.js`, `public/js/ticket-qr.js`, `public/js/gate-scanner.js` |
@@ -139,7 +139,7 @@ sequenceDiagram
     participant G as Gate Officer
     participant A as Admin
     participant App as Laravel Controllers & Service
-    participant DB as SQLite / MySQL
+    participant DB as MySQL
     participant W as WebGL Stadium3DViewer
 
     S->>App: GET /stadion?pertandingan=persija-vs-persib
@@ -175,43 +175,46 @@ For a detailed Indonesian walkthrough of the system flow and database ERD, see [
 
 ### Requirements
 
-- **PHP 8.4+** (with `pdo_sqlite` or `pdo_mysql`)
+- **PHP 8.4+** with `pdo_mysql`
 - **Composer**
-- **MySQL / MariaDB** *(optional — `.env.example` works out of the box with SQLite; no Node.js build step is required for the UI)*
+- **MySQL / MariaDB**
 
-### Installation & Development
+### Installation
 
 ```bash
-git clone https://github.com/mytheos/ticketing-booking-system.git
-cd ticketing-booking-system
-
+git clone https://github.com/mytheos/ticketing-booking-system.git ticketqu
+cd ticketqu
 composer install
 cp .env.example .env
 php artisan key:generate
 ```
 
-Prepare the database (SQLite default — create the file first if needed, or configure `DB_*` in `.env` for MySQL/MariaDB):
+Create an empty database named `ticketqu`. Configure `.env` with your MySQL server settings:
+
+```dotenv
+APP_NAME=ticketqu
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=ticketqu
+DB_USERNAME=your_mysql_user
+DB_PASSWORD=your_mysql_password
+```
 
 ```bash
-# For SQLite (default in .env.example):
-touch database/database.sqlite
-
 php artisan migrate --seed
+php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Start the local server (if your PHP CLI enables `opcache.enable_cli=1`, disable CLI opcache during development so Blade edits reflect immediately):
+Open [the local app](http://127.0.0.1:8000). The main Blade views use Bootstrap and JavaScript served from `public/`. Bootstrap and the QR libraries load from a CDN.
+
+### Tests and code style
+
+Create a separate empty MySQL database such as `ticketqu_test`. Grant your test database user access to it before running the suite, which resets the database it targets.
 
 ```bash
-php -d opcache.enable=0 -d opcache.enable_cli=0 artisan serve --host=127.0.0.1 --port=8000
-```
-
-Open `http://127.0.0.1:8000` in your browser.
-
-### Run Tests & Code Style Check
-
-```bash
+env DB_CONNECTION=mysql DB_DATABASE=ticketqu_test php artisan test --compact
 vendor/bin/pint --test
-php artisan test --compact
 ```
 
 ---
@@ -253,9 +256,10 @@ ticketing-booking-system/
 
 ---
 
-## Limits, Stated Plainly
+## Demo limits
 
 - **Simulated payment only**: checkout holds seats for 15 minutes and validates payment method selection (`Transfer Bank Virtual`, `Dompet Digital`, `Kartu Debit atau Kredit`, `Virtual Account`, `QRIS`), then confirms status directly without integrating an external payment gateway.
+- **Camera access.** A supported browser can scan QR codes after the gate officer grants camera permission. Booking codes can also be entered manually.
 - **Adjacent seats per booking**: supporters can book **1 to 4 adjacent seats** in the same row per transaction.
 - **Procedural 3D geometry**: players, spectators, seats, and clouds are built procedurally in `public/js/stadium-3d.js` using pure WebGL1 so the app requires zero external 3D libraries or model downloads.
 
@@ -263,6 +267,6 @@ ticketing-booking-system/
 
 ## License
 
-[MIT](LICENSE) — see the [LICENSE](LICENSE) file for details.
+[MIT](LICENSE)
 
 > **Pick the sector. Sit in the row. Check the sunset and rain before you pay.**
