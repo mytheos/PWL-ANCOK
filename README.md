@@ -94,6 +94,19 @@ ticketqu pairs a role-based Laravel 13 ticketing platform with a zero-dependency
 
 ## Visual Tour & Features
 
+### Match schedule
+
+<img width="1440" alt="December fixtures grouped by month, with team crests, kickoff times and seat preview links" src=".github/assets/match-schedule.png" />
+
+<details>
+<summary>View the schedule on mobile</summary>
+
+<img width="360" alt="Mobile fixture list with team names stacked beside the match date" src=".github/assets/match-schedule-mobile.png" />
+
+</details>
+
+### Stadium and tickets
+
 <img width="1440" alt="ticketqu match hero, fixture switcher, 12-sector top-down stadium map, and sector detail panel" src=".github/assets/stadium-map.png" />
 <p align="center"><sub>Match hero, fixture switcher, interactive 12-sector SVG stadium map with price range filter, and Sector 05 seat availability strip.</sub></p>
 
@@ -113,8 +126,8 @@ ticketqu pairs a role-based Laravel 13 ticketing platform with a zero-dependency
 
 - **Printable QR Electronic Ticket & Gate Scanner**: Completing payment generates `/tiket/{bookingCode}` with a real QR code (`public/js/ticket-qr.js`) and print layout, ready to be scanned by a gate officer on `/gate/checkin` (`public/js/gate-scanner.js`).
 
-<img width="1440" alt="Earlier e-ticket layout with seat and payment details" src=".github/assets/electronic-ticket.png" />
-<p align="center"><sub>E-ticket layout before the QR update. The current ticket uses a scannable QR code.</sub></p>
+<img width="480" alt="Paid demo ticket with seat assignment, check-in status and QR code" src=".github/assets/electronic-ticket.png" />
+<p align="center"><sub>Sample ticket for Persija vs Persib. The QR encodes a fictional booking code for this preview.</sub></p>
 
 ---
 
