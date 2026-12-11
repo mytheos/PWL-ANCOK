@@ -33,7 +33,7 @@ ticketqu is for **football supporters and stadium operators who want zero guessw
 > - **1-to-1 coordinate geometry:** All 12 sectors (`01` to `12`) on the top-down SVG map and inside the 3D bowl share the exact same continuous superellipse contour (`p = 3.4`).
 > - **True eye-level Seat POV:** Switching sectors, rows (`1–22`), or seat numbers moves the 3D camera directly to that seat's `(x, y, z)` elevation across the lower bowl and overhanging upper tier, surrounded by contoured 3D seats and silver stairway handrails.
 > - **Time-of-day and weather preview:** Toggle **Siang (14:00)**, **Sore (17:30)**, or **Malam (19:30)** with **Cerah**, **Mendung**, or **Hujan** to inspect glare, floodlights, and 3D rain streaks from that exact seat.
-> - **Transactional seat hold & double-booking guard:** Checkout holds seats for **15 minutes** inside a database transaction (`lockForUpdate` plus a unique active seat constraint) before payment confirmation, automatically releasing unpaid holds upon expiry or cancellation.
+> - **Transactional seat hold & double-booking guard:** Checkout holds seats for **15 minutes** inside a database transaction (`lockForUpdate` plus a unique active seat constraint) before payment confirmation. The stadium map and checkout use the same database records for paid seats and active holds. Expired or cancelled holds release their seats for booking.
 > - **End-to-end 3-role workflow:** Role-based access control (`supporter`, `gate_officer`, `admin`) covering ticket booking, QR e-tickets, match-scoped gate check-in, match/pricing CRUD, and audit logs.
 
 <img width="1440" alt="ticketqu 3D Seat Point-of-View from Sector 05, Row 6, Seat 3 in Clear Afternoon mode with live 11-vs-11 animated players and crowd" src=".github/assets/pov-day-clear.png" />
@@ -47,14 +47,14 @@ Every step is "do X, see Y" once the local Laravel server is running at `http://
 
 | # | Do | See |
 |---|---|---|
-| 1 | Open **`http://127.0.0.1:8000`** | Editorial guest landing page with interactive map hero and 3D preview cards; click into **`/stadion`** to explore matches and seats |
+| 1 | Open the [match schedule](http://127.0.0.1:8000/#jadwal-laga) and select a fixture | Fixtures are grouped by month in kickoff order. Select any match row to preview seats for that game. Six demo teams have custom crests, and other teams display their initials |
 | 2 | Drag the **Price Range Slider** or click any sector (`01`–`12`) on the SVG map | Out-of-range sectors dim automatically; the selected sector highlights in gold and updates gate, row, seat strip, and subtotal |
 | 3 | Scroll to **Simulasi Duduk Langsung** and drag inside the 3D canvas | Real-time WebGL view straight from your selected seat with smooth damped look-around, animated 22 players + referee, and a clickable mini-map inset |
 | 4 | Click **Sore · 17:30**, **Malam · 19:30**, or **Hujan** | Smooth sky, sun-angle, and floodlight transition, plus falling 3D rain streaks and wet pitch reflections |
 | 5 | Click **Tinjau Stadion** (or the fullscreen icon) | Aerial diorama overview of the entire stadium, park perimeter, trees, and your active sector highlighted in gold |
 | 6 | Sign in as a **Supporter**, click **Pesan Kursi Ini**, then confirm payment on `/pembayaran/{code}` | Seats are held for 15 minutes (`pending`); confirming payment issues a paid e-ticket (`/tiket/TKT-...`) with a real QR code and print layout |
-| 7 | Sign in as **Gate Officer** (`/gate/checkin`). Select a match and scan the QR with the camera or a gallery image. You can also search for a ticket code and select it from the list | The page shows paid and checked-in tickets for that match, counted per seat. Each attempt is recorded as `valid`, `already_used`, or `invalid` |
-| 8 | Sign in as **Admin** (`/admin`) | Sales & occupancy dashboard, match & sector-price CRUD (`/admin/pertandingan`), filterable booking list (`/admin/pemesanan`), check-in audit log (`/admin/check-in`), and sold-seat 3D preview on `/stadion` |
+| 7 | Sign in as **Gate Officer** (`/gate/checkin`). Select a match and scan the QR with the camera or a gallery image. You can also search for a ticket code and select it from the list | The page shows paid and checked-in tickets for that match, counted per seat. A cancelled match closes check-in. The server logs a rejected scan as `invalid` and leaves the checked-in total unchanged |
+| 8 | Sign in as **Admin** (`/admin`) | Sales & occupancy dashboard, match and sector pricing controls (`/admin/pertandingan`, where updating one sector preserves the other sectors’ prices), filterable booking list (`/admin/pemesanan`), check-in audit log (`/admin/check-in`), and sold-seat 3D preview on `/stadion` |
 
 ---
 
@@ -159,8 +159,8 @@ sequenceDiagram
     App->>DB: Mark status=paid & paid_at
     App-->>S: E-Ticket /tiket/TKT-XXXXXX (with QR code)
 
-    G->>App: POST /gate/checkin (QR scan / code input)
-    App->>DB: lockForUpdate() -> verify paid & unused, write checkin_logs
+    G->>App: POST /gate/checkin (QR scan or selected ticket)
+    App->>DB: Check match status, lock ticket, verify paid and unused, log result
     App-->>G: valid / already_used / invalid
 
     A->>App: GET /admin, /admin/pertandingan, /admin/pemesanan, /admin/check-in
@@ -209,6 +209,8 @@ php artisan serve --host=127.0.0.1 --port=8000
 Open [the local app](http://127.0.0.1:8000). The main Blade views use Bootstrap and JavaScript served from `public/`. Bootstrap and the QR libraries load from a CDN.
 
 ### Tests and code style
+
+The latest MariaDB verification ran all nine migrations on an empty database and passed 29 tests with 306 assertions. Coverage includes role permissions, seat availability during checkout, cancelled-match check-in, and partial sector price updates.
 
 Create a separate empty MySQL database such as `ticketqu_test`. Grant your test database user access to it before running the suite, which resets the database it targets.
 
