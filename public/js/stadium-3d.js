@@ -45,6 +45,7 @@ function hexToRgbNorm(hex, fallback = [0.85, 0.2, 0.16]) {
     return [((num >> 16) & 255) / 255, ((num >> 8) & 255) / 255, (num & 255) / 255];
 }
 
+/** Menghitung titik (x, z) pada kontur stadion berbentuk elips-kotak (superelips) untuk sudut dan jarak dari lapangan tertentu. */
 export function stadiumContourPoint(angleDeg, offsetFromPitch, y = 0) {
     const rad = angleDeg * DEG_TO_RAD;
     const ux = Math.sin(rad);
@@ -1393,26 +1394,78 @@ function buildAnimatedMatchFrame(elapsedSec, homeRgb, awayRgb, dyn = createArray
     return dyn;
 }
 
+/** Bilangan semu stabil 0..1 dari sebuah indeks, agar tiap tetes punya sifat tetap di setiap frame. */
+function hash01(n) {
+    const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+    return v - Math.floor(v);
+}
+
 /**
- * Generates falling 3D rain streaks around the stadium & viewer when weather === 'rain'.
+ * Menyusun guratan hujan yang jatuh di sekitar penonton (atau di seluruh stadion pada mode tinjau).
+ * Tiap tetes dibuat menghadap kamera (billboard) dan tipis, sehingga tidak pernah tampak sebagai pita lebar
+ * ketika kebetulan lewat dekat mata. Panjang, kecepatan, dan lebar dibuat bervariasi agar tidak terlihat seragam.
  */
-function buildRainStreaks(elapsedSec, anchorPos, rain = createArrayBucket()) {
+function buildRainStreaks(elapsedSec, anchorPos, rain = createArrayBucket(), eye = anchorPos, spread = 30) {
     resetArrayBucket(rain);
-    const drops = 210;
-    const fallSpeed = 34;
-    const rainCol = [0.78, 0.88, 0.98];
+    const drops = 420;
+    const columnHeight = 44;
+    const rainCol = [0.82, 0.9, 0.98];
+    // Arah jatuh sedikit miring oleh angin, ternormalisasi.
+    const wl = Math.hypot(0.1, 1, 0.06);
+    const dir = [0.1 / wl, -1 / wl, 0.06 / wl];
 
     for (let i = 0; i < drops; i++) {
-        const rx = anchorPos[0] + (((i * 73) % 140) - 70);
-        const rz = anchorPos[2] + (((i * 137) % 140) - 70);
-        const phase = (i * 0.37 + elapsedSec * fallSpeed) % 44;
-        const ry = 42 - phase;
+        const r1 = hash01(i + 0.1);
+        const r2 = hash01(i * 1.7 + 3.3);
+        const r3 = hash01(i * 2.9 + 7.7);
+        const r4 = hash01(i * 4.3 + 11.1);
 
-        const p0 = [rx, ry, rz];
-        const p1 = [rx + 0.18, ry - 2.3, rz + 0.1];
-        const p2 = [rx + 0.24, ry - 2.3, rz + 0.14];
-        const p3 = [rx + 0.06, ry, rz + 0.04];
-        pushQuad(rain, p0, p1, p2, p3, rainCol);
+        const angle = r1 * Math.PI * 2;
+        const radius = Math.sqrt(r2) * spread;
+        const x = anchorPos[0] + Math.cos(angle) * radius;
+        const z = anchorPos[2] + Math.sin(angle) * radius;
+        const speed = 26 + r3 * 16;
+        const y = columnHeight - ((r4 * columnHeight + elapsedSec * speed) % columnHeight);
+        const length = 1.3 + r3 * 1.5;
+
+        const bottom = [x, y, z];
+        const top = [x - dir[0] * length, y - dir[1] * length, z - dir[2] * length];
+
+        // Sisi lebar tegak lurus arah pandang dan arah jatuh, supaya guratan selalu terlihat sebagai garis tipis.
+        const vx = x - eye[0];
+        const vy = y - eye[1];
+        const vz = z - eye[2];
+        let rx = vy * dir[2] - vz * dir[1];
+        let ry = vz * dir[0] - vx * dir[2];
+        let rz = vx * dir[1] - vy * dir[0];
+        const rl = Math.hypot(rx, ry, rz);
+        if (rl < 1e-5) {
+            rx = 1;
+            ry = 0;
+            rz = 0;
+        } else {
+            rx /= rl;
+            ry /= rl;
+            rz /= rl;
+        }
+        const half = 0.022 + r2 * 0.02;
+        const ox = rx * half;
+        const oy = ry * half;
+        const oz = rz * half;
+
+        // UV: v = 0 di ekor (atas, samar) sampai v = 1 di kepala tetes (bawah, terang).
+        pushQuad(
+            rain,
+            [top[0] - ox, top[1] - oy, top[2] - oz],
+            [top[0] + ox, top[1] + oy, top[2] + oz],
+            [bottom[0] + ox, bottom[1] + oy, bottom[2] + oz],
+            [bottom[0] - ox, bottom[1] - oy, bottom[2] - oz],
+            rainCol,
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 1],
+        );
     }
 
     return rain;
@@ -1787,7 +1840,14 @@ export class Stadium3DViewer {
 
             void main() {
                 if (uRenderMode > 4.4) {
-                    gl_FragColor = vec4(vColor, 0.45);
+                    // Hujan: tepi halus, ekor samar menuju kepala tetes, memudar dekat mata dan di kejauhan.
+                    float across = abs(vUv.x - 0.5) * 2.0;
+                    float edge = 1.0 - smoothstep(0.3, 1.0, across);
+                    float trail = pow(clamp(vUv.y, 0.0, 1.0), 1.6);
+                    float rainDist = length(vWorldPos - uCameraPos);
+                    float nearFade = smoothstep(2.5, 8.0, rainDist);
+                    float farFade = 1.0 - smoothstep(55.0, 110.0, rainDist);
+                    gl_FragColor = vec4(vColor, 0.62 * edge * trail * nearFade * farFade);
                     return;
                 }
 
@@ -2343,15 +2403,19 @@ export class Stadium3DViewer {
         if (this.weather === 'rain') {
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-            buildRainStreaks(elapsedSec, this.cameraMode === 'overview' ? [0, 0, 0] : this.currentEye, this.rainBucket);
+            gl.depthMask(false); // hujan tembus pandang: jangan menutupi benda di belakangnya lewat buffer kedalaman
+            const inOverview = this.cameraMode === 'overview';
+            buildRainStreaks(elapsedSec, inOverview ? [0, 0, 0] : this.currentEye, this.rainBucket, this.currentEye, inOverview ? 95 : 30);
             updateDynamicBuffers(gl, this.rainMesh, this.rainBucket);
             gl.uniform1f(this.uniforms.renderMode, 4.6);
             this.bindMesh(this.rainMesh);
             gl.drawArrays(gl.TRIANGLES, 0, this.rainMesh.count);
+            gl.depthMask(true);
             gl.disable(gl.BLEND);
         }
     }
 
+    /** Saat WebGL tidak tersedia, mengisi kanvas dengan latar langit dan rumput plus teks sektor, baris, dan kursi terpilih. */
     renderFallback2D() {
         const ctx = this.canvas.getContext('2d');
         if (!ctx) {
