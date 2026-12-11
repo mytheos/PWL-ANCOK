@@ -25,7 +25,7 @@
                     <select id="gate-match" name="match_id" class="form-select at-form-control">
                         @foreach($matches as $match)
                             <option value="{{ $match->id }}" @selected($selectedMatch->is($match))>
-                                {{ $match->home_team }} vs {{ $match->away_team }} · {{ $match->kickoff_label }}
+                                {{ $match->home_team }} vs {{ $match->away_team }} · {{ $match->kickoff_label }}{{ $match->status === 'cancelled' ? ' · Dibatalkan' : '' }}
                             </option>
                         @endforeach
                     </select>
@@ -53,7 +53,9 @@
     @endif
 
     <div class="at-card p-4 p-sm-5 mb-4">
-        @if($selectedMatch)
+        @if($selectedMatch?->status === 'cancelled')
+            <p class="mb-0">Pertandingan telah dibatalkan. Check-in ditutup.</p>
+        @elseif($selectedMatch)
             <h2 class="h6 mb-3">Pilih tiket</h2>
             @if($tickets->isEmpty())
                 <p class="small at-text-2">Belum ada tiket lunas untuk pertandingan ini.</p>

@@ -79,8 +79,9 @@ class GateCheckinController extends Controller
         $officerId = (int) auth()->id();
 
         $result = DB::transaction(function () use ($code, $matchId, $officerId): array {
+            $match = StadiumMatch::query()->sharedLock()->findOrFail($matchId);
             $booking = Booking::query()
-                ->with(['user', 'match', 'seats.sector'])
+                ->with(['user', 'seats.sector'])
                 ->where('booking_code', $code)
                 ->where('match_id', $matchId)
                 ->lockForUpdate()
@@ -107,11 +108,14 @@ class GateCheckinController extends Controller
                 ];
             }
 
-            if ($booking->status !== 'paid') {
-                $statusReason = match ($booking->status) {
-                    'pending' => 'Tiket masih berstatus menunggu pembayaran.',
-                    'expired' => 'Tiket sudah kedaluwarsa karena melewati batas waktu bayar.',
-                    'cancelled' => 'Pemesanan tiket ini telah dibatalkan.',
+            $booking->setRelation('match', $match);
+
+            if ($match->status === 'cancelled' || $booking->status !== 'paid') {
+                $statusReason = match (true) {
+                    $match->status === 'cancelled' => 'Pertandingan telah dibatalkan. Check-in ditutup.',
+                    $booking->status === 'pending' => 'Tiket masih berstatus menunggu pembayaran.',
+                    $booking->status === 'expired' => 'Tiket sudah kedaluwarsa karena melewati batas waktu bayar.',
+                    $booking->status === 'cancelled' => 'Pemesanan tiket ini telah dibatalkan.',
                     default => "Status tiket tidak aktif ({$booking->status}).",
                 };
 

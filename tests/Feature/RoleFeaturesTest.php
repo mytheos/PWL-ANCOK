@@ -224,6 +224,51 @@ class RoleFeaturesTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_gate_disables_checkin_for_a_cancelled_match_and_records_rejection(): void
+    {
+        $this->seed(StadiumSeeder::class);
+
+        $officer = User::query()->where('role', 'gate_officer')->firstOrFail();
+        $booking = Booking::query()->where('status', 'paid')->firstOrFail();
+        $match = $booking->match;
+        $selection = ['match_id' => $match->id];
+        $page = route('gate.index', $selection);
+        $form = $selection + ['booking_code' => $booking->booking_code];
+
+        $this->actingAs($officer)->get($page)
+            ->assertOk()
+            ->assertSee('id="gate-ticket-select"', false)
+            ->assertSee($booking->booking_code);
+
+        $match->update(['status' => 'cancelled']);
+
+        $this->get($page)
+            ->assertOk()
+            ->assertViewHas('stats', ['total' => 1, 'checked_in' => 0])
+            ->assertSee('Pertandingan telah dibatalkan. Check-in ditutup.')
+            ->assertDontSee('id="gate-ticket-select"', false)
+            ->assertDontSee('id="scan-form"', false);
+
+        $this->post(route('gate.verify'), $form)
+            ->assertRedirect($page)
+            ->assertSessionHas('checkin_result.status', 'invalid');
+        $this->postJson(route('gate.verify'), $form)
+            ->assertUnprocessable()
+            ->assertJsonPath('status', 'invalid')
+            ->assertJsonPath('booking.booking_code', $booking->booking_code);
+
+        $this->assertNull($booking->fresh()->checked_in_at);
+        $this->assertDatabaseCount('checkin_logs', 2);
+        $this->assertDatabaseHas('checkin_logs', [
+            'booking_id' => $booking->id,
+            'officer_id' => $officer->id,
+            'scanned_code' => $booking->booking_code,
+            'status' => 'invalid',
+            'notes' => 'Pertandingan telah dibatalkan. Check-in ditutup.',
+        ]);
+        $this->assertDatabaseMissing('checkin_logs', ['booking_id' => $booking->id, 'status' => 'valid']);
+    }
+
     public function test_admin_can_view_dashboard_manage_matches_and_prices_and_filter_bookings(): void
     {
         $this->seed(StadiumSeeder::class);
