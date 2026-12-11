@@ -217,7 +217,7 @@
     </div>
 </section>
 
-{{-- Sapuan lembut ke bawah: galeri 4 contoh tampilan + jadwal pertandingan nyata --}}
+{{-- Galeri contoh pandangan dari kursi --}}
 <section id="contoh-tampilan" class="at-landing-softwash py-5">
     <div class="container">
         <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
@@ -228,7 +228,7 @@
             <a href="{{ route('ticketing.stadium') }}" class="btn btn-quiet btn-sm">Buka peta stadion</a>
         </div>
 
-        <div class="row g-3 pb-5">
+        <div class="row g-3">
             @foreach($samples as $sample)
                 <div class="col-sm-6 col-lg-3">
                     <article class="at-card bg-white overflow-hidden h-100 d-flex flex-column">
@@ -252,41 +252,55 @@
                 </div>
             @endforeach
         </div>
+    </div>
+</section>
 
-        <div id="jadwal-laga" class="pt-2 pb-5">
-            <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
-                <div>
-                    <h2 class="h4 mb-1">Jadwal pertandingan tersedia</h2>
-                    <p class="small at-text-2 mb-0">Pilih laga untuk meninjau kursi atau masuk akun untuk langsung memesan.</p>
-                </div>
-            </div>
-
-            <div class="row g-3">
-                @foreach($state['matches'] as $matchItem)
-                    <div class="col-lg-4">
-                        <div class="at-card bg-white p-3 p-sm-4 h-100 d-flex flex-column justify-content-between gap-3">
-                            <div>
-                                <span class="at-tag mb-3">{{ $matchItem['competition'] }}</span>
-                                <div class="d-flex align-items-center gap-2 mb-2">
-                                    <span class="at-crest" style="--team: {{ $matchItem['home_color'] }}; width: 38px; height: 38px; font-size: 0.75rem;" aria-hidden="true">{{ $matchItem['home_short'] }}</span>
-                                    <span class="at-text-3 small">vs</span>
-                                    <span class="at-crest" style="--team: {{ $matchItem['away_color'] }}; width: 38px; height: 38px; font-size: 0.75rem;" aria-hidden="true">{{ $matchItem['away_short'] }}</span>
-                                </div>
-                                <h3 class="h6 mb-1">{{ $matchItem['home_team'] }} vs {{ $matchItem['away_team'] }}</h3>
-                                <p class="small at-text-2 mb-0">{{ $matchItem['kickoff_label'] }}</p>
-                                <p class="small at-text-3 mb-0">{{ $matchItem['stadium_name'] }}, {{ $matchItem['city'] }}</p>
-                            </div>
-
-                            <div class="d-flex gap-2 pt-2 border-top">
-                                <a href="{{ route('ticketing.stadium', ['pertandingan' => $matchItem['slug']]) }}" class="btn btn-quiet btn-sm flex-grow-1">Tinjau kursi</a>
-                                <a href="{{ route('login') }}" class="btn btn-accent btn-sm">Masuk</a>
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
+<section id="jadwal-laga" class="at-fixture-schedule py-5" aria-labelledby="jadwal-laga-title">
+    <div class="container at-fixture-container">
+        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
+            <h2 id="jadwal-laga-title" class="at-fixture-heading mb-0">Jadwal pertandingan</h2>
+            <a href="{{ route('login') }}" class="at-fixture-login">Masuk untuk memesan</a>
         </div>
 
+        <ol class="at-fixture-list list-unstyled mb-0" role="list">
+            @foreach(collect($state['matches'])->sortBy('kickoff_at') as $matchItem)
+                @php
+                    $matchTitle = $matchItem['home_team'].' vs '.$matchItem['away_team'];
+                    [$kickoffDate, $kickoffTime] = array_pad(explode(' · ', $matchItem['kickoff_label'], 2), 2, null);
+                    $kickoffDateTime = \Illuminate\Support\Carbon::parse($matchItem['kickoff_at'])->format('Y-m-d\TH:i');
+                @endphp
+                <li class="at-fixture">
+                    <time class="at-fixture-date" datetime="{{ $kickoffDateTime }}">
+                        <span>{{ $kickoffDate }}</span>
+                        @if($kickoffTime)
+                            <span class="at-fixture-kickoff">{{ $kickoffTime }}</span>
+                        @endif
+                    </time>
+                    <div class="at-fixture-match">
+                        <span class="at-fixture-colors" aria-hidden="true">
+                            <span style="background-color: {{ $matchItem['home_color'] }}"></span>
+                            <span style="background-color: {{ $matchItem['away_color'] }}"></span>
+                        </span>
+                        <div>
+                            <p class="at-fixture-meta mb-1">{{ $matchItem['competition'] }}</p>
+                            <h3 class="at-fixture-title mb-0">{{ $matchTitle }}</h3>
+                        </div>
+                    </div>
+                    <p class="at-fixture-venue mb-0">
+                        {{ $matchItem['stadium_name'] }}
+                        @if($matchItem['city'])<span class="at-fixture-meta">{{ $matchItem['city'] }}</span>@endif
+                    </p>
+                    <a href="{{ route('ticketing.stadium', ['pertandingan' => $matchItem['slug']]) }}"
+                        class="at-fixture-link" aria-label="Tinjau kursi untuk {{ $matchTitle }}">
+                        Tinjau kursi <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </li>
+            @endforeach
+        </ol>
+    </div>
+</section>
+
+<div class="container py-5">
         {{-- Penutup bergradien senja yang hangat --}}
         <div class="at-landing-closing p-4 p-sm-5 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
             <div>
@@ -300,8 +314,7 @@
                 <a href="{{ route('register') }}" class="btn btn-accent px-4">Daftar suporter</a>
             </div>
         </div>
-    </div>
-</section>
+</div>
 @endsection
 
 @push('scripts')

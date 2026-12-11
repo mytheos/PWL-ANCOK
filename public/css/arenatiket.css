@@ -407,6 +407,135 @@ h1, h2, h3, h4 {
     color: rgba(255, 255, 255, 0.84);
 }
 
+/* ---------- Jadwal pertandingan di beranda ---------- */
+.at-fixture-schedule {
+    background: var(--at-surface);
+    scroll-margin-top: 3.5rem;
+}
+
+.at-fixture-container {
+    max-width: 1120px;
+}
+
+.at-fixture-heading {
+    font-family: var(--at-serif);
+    font-size: clamp(2rem, 3.4vw, 3rem);
+    font-weight: 400;
+    line-height: 1.05;
+}
+
+.at-fixture-login,
+.at-fixture-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--at-text);
+    font-weight: 500;
+    text-underline-offset: 0.25em;
+}
+
+.at-fixture-login:hover,
+.at-fixture-link:hover {
+    color: #704c04;
+}
+
+.at-fixture-login:focus-visible,
+.at-fixture-link:focus-visible {
+    outline: 2px solid #704c04;
+    outline-offset: 3px;
+}
+
+.at-fixture-list {
+    border-top: 2px solid var(--at-text);
+}
+
+.at-fixture {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'date date' 'match match' 'venue action';
+    align-items: center;
+    gap: 0.625rem 1rem;
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--at-line);
+    overflow-wrap: anywhere;
+}
+
+.at-fixture-match {
+    grid-area: match;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.at-fixture-colors {
+    display: grid;
+    grid-template-rows: repeat(2, 1fr);
+    gap: 3px;
+    align-self: stretch;
+    flex: 0 0 4px;
+}
+
+.at-fixture-title {
+    font-size: clamp(1.0625rem, 1.8vw, 1.375rem);
+    font-weight: 600;
+}
+
+.at-fixture-date {
+    grid-area: date;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    color: var(--at-text-2);
+}
+
+.at-fixture-kickoff {
+    color: var(--at-text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.at-fixture-venue { grid-area: venue; }
+
+.at-fixture-date,
+.at-fixture-venue {
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.at-fixture-meta {
+    display: block;
+    color: var(--at-text-2);
+    font-size: 0.8125rem;
+}
+
+.at-fixture-link {
+    grid-area: action;
+    justify-self: end;
+    gap: 0.4rem;
+    white-space: nowrap;
+}
+
+@media (min-width: 576px) {
+    .at-fixture {
+        grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.5fr) auto;
+        grid-template-areas: 'date match action' 'date venue action';
+    }
+
+    .at-fixture-date {
+        display: grid;
+    }
+}
+
+@media (min-width: 992px) {
+    .at-fixture {
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.7fr) minmax(0, 1.05fr) auto;
+        grid-template-areas: 'date match venue action';
+        gap: 1.5rem;
+        padding-block: 1.125rem;
+    }
+}
+
 /* ---------- Peta sektor ---------- */
 .at-map {
     width: 100%;
